@@ -46,8 +46,8 @@ android {
     if (transferNativeEnabled) {
         externalNativeBuild.cmake { path = rootProject.file("native/transfer/CMakeLists.txt"); version = "3.22.1" }
         sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/transfer-native-notices").get().asFile)
+        sourceSets["main"].kotlin.srcDir(rootProject.file("native/transfer/kotlin"))
     }
-    sourceSets["main"].kotlin.srcDir(rootProject.file("native/transfer/kotlin"))
     buildTypes {
         release {
             if (transferNativeEnabled) proguardFiles("transfer-native-rules.pro")

@@ -23,7 +23,8 @@ if args.without_native and not args.watch_app:
 apk = args.apk.resolve()
 # ANDROID_HOME selects the trusted developer/CI SDK. Never invoke a shell:
 # paths (including spaces/metacharacters) stay individual process arguments.
-badging = subprocess.check_output([str(aapt), "dump", "badging", str(apk)], text=True, shell=False)
+# Reviewed false positive: trusted SDK executable, argv list, no shell (PR #80).
+badging = subprocess.check_output([str(aapt), "dump", "badging", str(apk)], text=True, shell=False)  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args
 expected_package = "org.desktop2fa.desktop.watch" if args.watch_app else "org.desktop2fa.transfer.poc"
 if f"package: name='{expected_package}'" not in badging or "sharedUserId" in badging:
     raise SystemExit("Application identity check failed")
@@ -54,6 +55,8 @@ with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory() as temp:
         allowed = all(symbol.startswith("d2fa_") or
                       symbol.startswith("Java_org_desktop2fa_transfer_NativeCore_") for symbol in symbols)
         denied = any(symbol.startswith("d2fa_test_") or symbol.endswith("_testKey") for symbol in symbols)
-        if "d2fa_create" not in symbols or not allowed or denied:
+        required_jni = {"Java_org_desktop2fa_transfer_NativeCore_" + method for method in
+                        ("create", "message", "finish", "tlsStart", "tlsStep", "feed", "drain", "write", "read", "close")}
+        if "d2fa_create" not in symbols or not required_jni.issubset(symbols) or not allowed or denied:
             raise SystemExit("Android private export guard failed")
 print("PASS: application identity, expected native packaging/permissions, no public BoringSSL/test-key API")
