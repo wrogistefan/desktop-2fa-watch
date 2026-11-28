@@ -40,3 +40,10 @@ this experimental path is not a release acceptance result.
 
 This stage adds no INTERNET/local-network permission and no network operation,
 changes no KDF/vault format and touches no Desktop application/repository.
+
+The developer APK verifier trusts `ANDROID_HOME` and the SDK tools installed
+there, just as the build trusts its toolchain. Use an SDK controlled by the
+developer or CI; this script does not sandbox a malicious SDK executable.
+It invokes `aapt2` and `llvm-nm` with argument lists and `shell=False`. The APK
+path is made absolute to avoid interpreting a leading hyphen as a tool option;
+spaces and shell metacharacters remain part of a single filename argument.

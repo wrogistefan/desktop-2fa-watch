@@ -10,9 +10,9 @@ import zipfile
 
 
 class LicensePackagingTest(unittest.TestCase):
-    def verify(self, notices):
+    def verify(self, notices, apk_name="synthetic.apk"):
         with tempfile.TemporaryDirectory() as directory:
-            apk = Path(directory) / "synthetic.apk"
+            apk = Path(directory) / apk_name
             with zipfile.ZipFile(apk, "w") as archive:
                 for name, content in notices.items():
                     archive.writestr("assets/legal/" + name, content)
@@ -23,8 +23,14 @@ class LicensePackagingTest(unittest.TestCase):
                     patch.object(sys, "argv", [str(script), str(apk)]), \
                     patch("subprocess.check_output", side_effect=[
                         "package: name='org.desktop2fa.transfer.poc'",
-                        "000 T d2fa_create", "000 T d2fa_create", "000 T d2fa_create"]):
+                        "000 T d2fa_create", "000 T d2fa_create", "000 T d2fa_create"]) as commands:
                 runpy.run_path(str(script), run_name="__main__")
+                self.assertEqual(commands.call_args_list[0].args[0][1:],
+                                 ["dump", "badging", str(apk.resolve())])
+                self.assertEqual(commands.call_count, 4)
+                for call in commands.call_args_list:
+                    self.assertIsInstance(call.args[0], list)
+                    self.assertIs(call.kwargs["shell"], False)
 
     def test_missing_either_notice_has_controlled_failure(self):
         for missing in ("PROJECT-LICENSE", "BORINGSSL-LICENSE"):
@@ -40,3 +46,7 @@ class LicensePackagingTest(unittest.TestCase):
 
     def test_both_nonempty_notices_pass(self):
         self.verify({"PROJECT-LICENSE": b"synthetic", "BORINGSSL-LICENSE": b"synthetic"})
+
+    def test_apk_shell_metacharacters_remain_one_literal_argument(self):
+        self.verify({"PROJECT-LICENSE": b"synthetic", "BORINGSSL-LICENSE": b"synthetic"},
+                    "synthetic & echo SHOULD_NOT_RUN; $value.apk")

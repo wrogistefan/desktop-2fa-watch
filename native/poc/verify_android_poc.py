@@ -20,8 +20,10 @@ parser.add_argument("--offline", action="store_true", help="Refuse an INTERNET p
 args = parser.parse_args()
 if args.without_native and not args.watch_app:
     parser.error("--without-native requires --watch-app")
-apk = args.apk
-badging = subprocess.check_output([str(aapt), "dump", "badging", str(apk)], text=True)
+apk = args.apk.resolve()
+# ANDROID_HOME selects the trusted developer/CI SDK. Never invoke a shell:
+# paths (including spaces/metacharacters) stay individual process arguments.
+badging = subprocess.check_output([str(aapt), "dump", "badging", str(apk)], text=True, shell=False)
 expected_package = "org.desktop2fa.desktop.watch" if args.watch_app else "org.desktop2fa.transfer.poc"
 if f"package: name='{expected_package}'" not in badging or "sharedUserId" in badging:
     raise SystemExit("Application identity check failed")
@@ -47,7 +49,7 @@ with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory() as temp:
     for i, name in enumerate(sorted(core)):
         library = Path(temp) / (str(i) + ".so")
         library.write_bytes(archive.read(name))
-        output = subprocess.check_output([str(nm), "-D", "--defined-only", str(library)], text=True)
+        output = subprocess.check_output([str(nm), "-D", "--defined-only", str(library)], text=True, shell=False)
         symbols = [line.split()[-1] for line in output.splitlines() if line.strip()]
         allowed = all(symbol.startswith("d2fa_") or
                       symbol.startswith("Java_org_desktop2fa_transfer_NativeCore_") for symbol in symbols)
