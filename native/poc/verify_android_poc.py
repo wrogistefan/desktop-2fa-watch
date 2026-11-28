@@ -34,7 +34,7 @@ with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory() as temp:
             raise SystemExit("Ordinary app unexpectedly contains native license assets")
     else:
         for notice in notices:
-            if not archive.read(notice):
+            if notice not in archive.namelist() or not archive.read(notice):
                 raise SystemExit("Missing packaged license notice")
     names = [n for n in archive.namelist() if n.startswith("lib/") and n.endswith(".so")]
     core = set() if args.without_native else {

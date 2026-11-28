@@ -30,6 +30,8 @@ jobs:
       - name: Install pinned native toolchains
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Check APK verifier with synthetic archives
+        run: python -m unittest discover -s native/poc -p test_verify_android_poc.py -v
       - name: Ordinary app stays offline without native payload
         run: |
           ./gradlew :app:assembleDebug --stacktrace
