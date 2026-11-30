@@ -102,6 +102,7 @@ def run(args):
         int d2fa_disconnect(uint64_t);
         void d2fa_close(uint64_t);
         int d2fa_test_key(uint64_t, uint8_t *, size_t);
+        int d2fa_test_shutdown(uint64_t);
     """)
     library = args.library.resolve()
     buffer = ffi.new("uint8_t[]", 16384)
@@ -187,6 +188,32 @@ def run(args):
                     require(drain_bob(bob, alice))
                     require(peer.array(9, alice, struct.pack(">i", 16384)) == marker)
                     if iteration == 0:
+                        require(peer.integer(13, alice, struct.pack(">i", 64)) == 1)
+                        payload = b"SYNTHETIC" * 128
+                        require(peer.integer(18, alice, payload) == 0)
+                        written = 0
+                        for _ in range(100):
+                            require(drain_alice(alice, bob))
+                            # A new RPC/JNI invocation supplies a fresh caller buffer.
+                            written = peer.integer(18, alice, bytes(bytearray(payload)))
+                            require(written >= 0)
+                            if written:
+                                break
+                        require(written == len(payload))
+                        require(drain_alice(alice, bob))
+                        require(core.d2fa_tls_read(bob, buffer, 16384) == len(payload))
+                        require(bytes(ffi.buffer(buffer, len(payload))) == payload)
+                        require(core.d2fa_tls_read(bob, buffer, 16384) == 0)
+                        require(peer.integer(10, alice) == 1 and core.d2fa_disconnect(bob) == 1)
+                        require(handshake(alice, bob))
+                        require(core.d2fa_test_shutdown(bob) == 1)
+                        require(drain_bob(bob, alice, 1))
+                        require(peer.array(9, alice, struct.pack(">i", 16384)) is None)
+                        require(peer.integer(10, alice) == 1 and core.d2fa_disconnect(bob) == 1)
+                        require(handshake(alice, bob))
+                        require(peer.integer(14, alice) == 1)
+                        require(drain_alice(alice, bob))
+                        require(core.d2fa_tls_read(bob, buffer, 16384) == -1)
                         require(peer.integer(10, alice) == 1 and core.d2fa_disconnect(bob) == 1)
                         require(handshake(alice, bob))
                 finally:

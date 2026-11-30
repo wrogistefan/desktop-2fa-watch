@@ -54,6 +54,8 @@ fun main() {
                         NativeCore.close(handle); handles.remove(handle)
                     }
                     12 -> array(NativeCore.testKey(request.readLong()))
+                    13 -> response.writeInt(NativeCore.testBoundedOutput(request.readLong(), request.readInt()))
+                    14 -> response.writeInt(NativeCore.testShutdown(request.readLong()))
                     16, 18 -> {
                         // Test opcodes separate encrypted input and application plaintext.
                         val operation = packet[0].toInt()

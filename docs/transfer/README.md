@@ -6,6 +6,11 @@ addressed before merge. That file is an unchanged copy of the supplied document.
 Its v0.3 document version, v1 wire protocol, and Watch storage version
 are separate version spaces.
 
+The [2026-11-30 native lifecycle checkpoint](../testing/transfer-native-lifecycle-2026-11-30.md)
+records the close_notify/pending-write/product-binding corrections and the
+required coordinated Desktop adapter/source-pin follow-up. It is not paired
+receiver acceptance.
+
 **Current state:** the v2 storage codec, receipt validation and receipt-preserving
 manual candidates are implemented. The isolated native proof of concept is merged separately. The explicit
 migration backend is implemented but has no app entry point; read-only archive

@@ -35,6 +35,30 @@ The C ABI does not implement START/CHALLENGE JSON, LAN discovery/Wi-Fi binding,
 code generation/display/entry policy, three-attempt limits, monotonic deadlines,
 approval, reconnect pacing, locking or receipt transactions. Those are mandatory
 application-layer gates, not responsibilities this experiment has completed.
+
+### Channel close and write retries
+
+Application writes retain at most 16384 bytes in one native buffer until success,
+disconnect or failure. A retry must supply the identical length and contents;
+the caller's address may change, including between JNI invocations. Controlled
+pending bytes are cleansed on completion/teardown; other runtime copies are not
+covered by that claim.
+
+An authenticated TLS close_notify ends application I/O with the existing negative
+result but retains the imported credential. Repeated reads/writes/handshake steps
+cannot reopen the channel. Explicit `disconnect` may succeed, after which only a
+fresh full profile-checked TLS handshake can authenticate another channel. Fatal
+authentication/record/profile errors still destroy the credential and make
+disconnect fail. The owner must enforce original lifetime/reconnect/Lock policy;
+native retention is never permission to unlock or resume automatically.
+
+Desktop at `d625a70723` closes its native handle on every negative result. That
+adapter therefore needs a separate coordinated update to distinguish recoverable
+channel end (successful explicit disconnect) from fatal failure before closing
+the handle. Import the reviewed shared source/pin consistently; these Watch
+changes alone do not fix paired Desktop close_notify acceptance. C ABI signatures,
+wire profile, BoringSSL pin and vault formats are unchanged. See the
+[current verification report](../docs/testing/transfer-native-lifecycle-2026-11-30.md).
 The host RPC harness adds no network service or Android permission; the separate Watch smoke APK described below adds networking only to its isolated package. No test RPC listener
 may become an application feature.
 

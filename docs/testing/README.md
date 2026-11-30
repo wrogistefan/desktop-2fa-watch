@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [2026-11-30 native lifecycle/device checkpoint](transfer-native-lifecycle-2026-11-30.md)
+tracks current work and explicitly distinguishes incomplete runs from passes.
+
 The [migration backend report](vault-migration-backend-2026-11-12.md) records
 copy/publication fault tests and actual Desktop v2 rejection/v1 recovery reading.
 

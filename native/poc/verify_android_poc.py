@@ -54,9 +54,10 @@ with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory() as temp:
         symbols = [line.split()[-1] for line in output.splitlines() if line.strip()]
         allowed = all(symbol.startswith("d2fa_") or
                       symbol.startswith("Java_org_desktop2fa_transfer_NativeCore_") for symbol in symbols)
-        denied = any(symbol.startswith("d2fa_test_") or symbol.endswith("_testKey") for symbol in symbols)
+        denied = any(symbol.startswith("d2fa_test_") or
+                     symbol.startswith("Java_org_desktop2fa_transfer_NativeCore_test") for symbol in symbols)
         required_jni = {"Java_org_desktop2fa_transfer_NativeCore_" + method for method in
-                        ("create", "message", "finish", "tlsStart", "tlsStep", "feed", "drain", "write", "read", "close")}
+                        ("create", "message", "finish", "tlsStart", "tlsStep", "feed", "drain", "write", "read", "disconnect", "close")}
         if "d2fa_create" not in symbols or not required_jni.issubset(symbols) or not allowed or denied:
             raise SystemExit("Android private export guard failed")
 print("PASS: application identity, expected native packaging/permissions, no public BoringSSL/test-key API")

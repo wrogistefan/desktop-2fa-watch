@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Native transfer lifecycle
+
+- Keep an authenticated peer's imported credential after TLS close_notify until
+  explicit disconnect/close, while authentication failures still invalidate it.
+  Retain a bounded native write buffer across TLS retries and expose disconnect
+  in the shared Android binding. Add real TLS backpressure/JNI regressions and
+  an opt-in synthetic product-binding device smoke. Receiver integration and
+  coordinated Desktop adapter/source-pin updates remain pending.
+
 ### Optional transfer native packaging
 
 - Add explicit default-off native core packaging to the Watch app, reusing the

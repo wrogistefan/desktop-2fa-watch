@@ -26,6 +26,7 @@ else:
 if (not symbols or "d2fa_create" not in symbols or
         any(not (s.startswith("d2fa_") or s.startswith("Java_org_desktop2fa_transfer_NativeCore_"))
             for s in symbols) or
-        any(s.startswith("d2fa_test_") or s.endswith("_testKey") for s in symbols)):
+        any(s.startswith("d2fa_test_") or
+            s.startswith("Java_org_desktop2fa_transfer_NativeCore_test") for s in symbols)):
     raise SystemExit("Production-configuration export guard failed")
 print("PASS: private BoringSSL symbols and test API absent from production exports")
