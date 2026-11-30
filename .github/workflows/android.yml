@@ -39,5 +39,16 @@ jobs:
       - name: Install pinned interoperability dependencies
         run: python -m pip install -r tools/interop/requirements.txt
 
+      - name: Checkout separate pinned Desktop startup codec
+        uses: actions/checkout@v4
+        with:
+          repository: wrogistefan/desktop-2fa
+          ref: d625a70723850668a8edebf556b0d4741e8937d4
+          path: build/desktop-transfer-source
+          persist-credentials: false
+
+      - name: Verify public startup fixtures with actual Desktop codec
+        run: python tools/interop/generate_transfer_preflight.py --desktop-source build/desktop-transfer-source --check
+
       - name: Run full JVM, actual Python interoperability and debug APK checks
         run: python tools/interop/run.py --desktop-source build/desktop-source

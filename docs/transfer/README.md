@@ -6,6 +6,9 @@ addressed before merge. That file is an unchanged copy of the supplied document.
 Its v0.3 document version, v1 wire protocol, and Watch storage version
 are separate version spaces.
 
+- [Watch plaintext startup codec](preflight-v1.md): strict pre-TLS schemas,
+  direction/context checks and exact frame-boundary foundations; no receiver enabled.
+
 The [2026-11-30 native lifecycle checkpoint](../testing/transfer-native-lifecycle-2026-11-30.md)
 records the close_notify/pending-write/product-binding corrections and the
 required coordinated Desktop adapter/source-pin follow-up. It is not paired
