@@ -68,6 +68,7 @@ internal class TransferSocketReactor(
         var activeOutput = false
         while (!stopping.get()) {
             pump.advance()
+            if (stopping.get()) break // A native call may have finished after Lock/cancellation.
             if (activeOutput && !pump.writing) {
                 activeOutput = false
                 try { onFrameWritten() } catch (_: Exception) { return Reason.BUSY }
@@ -94,10 +95,12 @@ internal class TransferSocketReactor(
                     activeOutput = true
                     try { onWritable() } catch (_: Exception) { return Reason.BUSY }
                     pump.advance()
+                    if (stopping.get()) break
                 }
             }
             val output = pump.networkBuffer()
             if (output != null) {
+                if (stopping.get()) break
                 val written = socket.write(output)
                 if (written < 0) return Reason.IO
                 pump.consumedNetwork(written)

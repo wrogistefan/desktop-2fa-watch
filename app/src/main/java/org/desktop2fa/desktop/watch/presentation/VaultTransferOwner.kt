@@ -7,9 +7,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import org.desktop2fa.desktop.watch.transfer.*
+
+/** Non-secret scheduling metadata; UI/session actions remain serialized on the UI dispatcher. */
+internal data class TransferOwnerState(
+    val phase: TransferProtocol.Phase,
+    val nextWake: Long?,
+    val frameReadDeadline: Long,
+    val abortChannel: Boolean,
+)
 
 /** Serialized UI-dispatcher adapter. The socket/native owner must acknowledge final closure. */
 internal class VaultTransferOwner private constructor(
@@ -26,13 +36,17 @@ internal class VaultTransferOwner private constructor(
     private var requestWaiting = false
     private var ended = false
     private var released = false
+    private var abortChannel = false
     private val observer: Job = scope.launch(start = CoroutineStart.LAZY) {
         try { session.transferChanges.collect { synchronize() } }
-        finally { if (!ended) close() }
+        finally { close() }
     }
     init { observer.invokeOnCompletion { output.close() } }
     var phase by mutableStateOf(protocol.phase)
         private set
+    private fun snapshot() = TransferOwnerState(protocol.phase, protocol.nextDeadline(), protocol.frameReadDeadline(), abortChannel)
+    private val mutableTransportState = MutableStateFlow(snapshot())
+    val transportState = mutableTransportState.asStateFlow()
     val review: TransferAdditionCandidate? get() = session.transferReview.takeIf {
         phase == TransferProtocol.Phase.REVIEW && session.transferOwnerError(token) == null
     }
@@ -40,32 +54,47 @@ internal class VaultTransferOwner private constructor(
     /** Consumer must destroy native/socket resources on EndSession or end-of-channel, even on failure. */
     suspend fun nextOutput(): TransferEffect? = output.receiveCatching().getOrNull()
     private fun guard(): Boolean {
-        if (ended) return false
         val error = session.transferOwnerError(token)
         if (!session.acceptsUiToken(uiToken) || !checkDeadline() || error != null) {
-            execute(if (error == TransferError.STORAGE_ERROR) protocol.invalid(error) else protocol.locked())
+            abortChannel = true
+            if (!ended) execute(if (error == TransferError.STORAGE_ERROR) protocol.invalid(error) else protocol.locked())
+            else mutableTransportState.value = snapshot()
             return false
         }
-        return true
+        return !ended
     }
-    fun authenticated() {
+    fun authenticated(at: Long? = null) {
         if (!guard()) return
-        if (phase == TransferProtocol.Phase.DISCONNECTED) needsRearm = true
+        if (phase == TransferProtocol.Phase.DISCONNECTED) {
+            needsRearm = true
+            clearOutput() // Never hand an old channel's CloseChannel to its replacement.
+        }
+        abortChannel = false
         // HELLO is not blocked by an old writer; the eventual STATUS read waits for it.
-        execute(protocol.authenticated())
+        execute(if (at == null) protocol.authenticated() else protocol.authenticated(at))
     }
     fun receive(payload: ByteArray) {
         if (!guard()) return
         val message = try { TransferWire.parseDesktop(payload) }
             catch (failure: TransferValidationFailure) { execute(protocol.invalid(failure.code)); return }
-        execute(protocol.receive(message))
+        receive(message)
     }
+    fun receive(message: TransferPeerMessage, at: Long? = null) {
+        if (guard()) execute(if (at == null) protocol.receive(message) else protocol.receive(message, at))
+    }
+    fun invalid(code: TransferError) { if (guard()) execute(protocol.invalid(code)) }
     /** The Activity must count this local tap as user input before calling. */
     fun approve(candidate: TransferAdditionCandidate) { if (guard()) execute(protocol.approve(candidate)) }
     fun cancel() { if (guard()) execute(protocol.cancel()) }
     fun tick() { if (guard()) execute(protocol.tick()) }
-    fun disconnected() { needsRearm = false; if (!ended) execute(protocol.disconnected()) }
-    fun close() { if (!ended) execute(protocol.locked()) }
+    fun disconnected() {
+        needsRearm = false; abortChannel = true
+        if (!ended) execute(protocol.disconnected()) else mutableTransportState.value = snapshot()
+    }
+    fun close() {
+        abortChannel = true
+        if (!ended) execute(protocol.locked()) else mutableTransportState.value = snapshot()
+    }
     private fun clearOutput() { while (output.tryReceive().isSuccess) { /* Drop obsolete channel messages. */ } }
     private fun emit(effect: TransferEffect) {
         if (output.trySend(effect).isFailure && !ended) {
@@ -80,7 +109,7 @@ internal class VaultTransferOwner private constructor(
         for (effect in effects) when (effect) {
             is TransferEffect.Send, TransferEffect.CloseChannel -> emit(effect)
             TransferEffect.EndSession -> {
-                emit(effect); ended = true; pending = null; output.close(); observer.cancel()
+                emit(effect); ended = true; pending = null; output.close()
             }
             is TransferEffect.Lookup, is TransferEffect.Prepare, is TransferEffect.Save -> {
                 pending = effect
@@ -96,6 +125,7 @@ internal class VaultTransferOwner private constructor(
                 session.cancelTransfer(token)
             }
         }
+        mutableTransportState.value = snapshot()
     }
     private fun startRequest() {
         if (session.operationPending) { requestWaiting = true; return }
@@ -142,7 +172,7 @@ internal class VaultTransferOwner private constructor(
     /** Call only after closing native contexts, socket and network callbacks. UI dispatcher only. */
     fun transportClosed() {
         if (released) return
-        close(); released = true
+        close(); observer.cancel(); released = true
         if (active === this) active = null
     }
     companion object {

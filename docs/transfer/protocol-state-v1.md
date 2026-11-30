@@ -6,6 +6,11 @@ read storage, approve accounts or save data. A session/transport owner must exec
 its commands, return results with the exact opaque operation token, and discard
 late callbacks. The product app still has no receiver entry point or permission.
 
+The internal transport may supply trusted local monotonic authentication/frame
+arrival timestamps. Future or out-of-order observations fail closed; delayed UI
+processing cannot renew their read budgets. `frameReadDeadline()` is separate
+from heartbeat wake scheduling and never treats raw partial bytes as a message.
+
 After full native TLS profile verification the owner calls `authenticated`.
 Watch sends HELLO and requires matching READY before STATUS/OFFER/heartbeats.
 The first STATUS/OFFER binds transfer_id plus exact OFFER digest for the entire

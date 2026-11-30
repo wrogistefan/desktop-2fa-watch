@@ -21,6 +21,12 @@ cancellation. A socket must already be explicitly network-bound; no receiver
 entry point or network permission is enabled. Host loopback tests do not prove
 Wear OS lifecycle or paired LAN behavior.
 
+The [internal channel/session link](transfer/channel-session-link-v1.md) routes
+authenticated input through the existing UI ownership guard without renewing
+local inactivity. Local approval remains separate. It preserves Lock priority
+while terminal output drains and reports cleanup failure without releasing the
+receive lease. Platform startup and an app receiver entry point remain pending.
+
 The [accepted Watch v2 design](transfer/vault-v2-proposal.md) defines the
 transfer-receipt format, header AAD, explicit opt-in migration, retained encrypted
 v1 safety copy and read-only recovery. The v2 codec/receipt validation is now

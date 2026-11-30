@@ -27,6 +27,32 @@ class TransferProtocolTest {
         assertEquals(listOf("REVIEW"), p.prepared(command.token, preparation).types())
         return preparation.candidate
     }
+    @Test fun transportTimestampsAnchorReadDeadlinesBeforeUiDispatch() {
+        val clock = Clock().apply { time = 3_000 }; val p = protocol(clock)
+        assertEquals(listOf("HELLO"), p.authenticated(1_000).types())
+        assertEquals(16_000L, p.frameReadDeadline())
+        clock.time = 4_000; p.receive(TransferPeerMessage.Ready(sid), 2_000)
+        assertEquals(17_000L, p.frameReadDeadline())
+        clock.time = 6_000; p.receive(TransferPeerMessage.Ping, 5_000)
+        assertEquals(20_000L, p.frameReadDeadline())
+    }
+    @Test fun futureAndOutOfOrderTransportTimestampsFailClosed() {
+        val clock = Clock().apply { time = 3_000 }; val p = protocol(clock); p.authenticated(2_000)
+        assertEquals("INVALID_MESSAGE", p.receive(TransferPeerMessage.Ready(sid), 1_999).code())
+        val other = protocol(clock)
+        assertTrue(other.authenticated(3_001).contains(TransferEffect.EndSession))
+    }
+    @Test fun uiDelayCannotRenewAnAlreadyExpiredAuthenticatedReadBudget() {
+        val clock = Clock().apply { time = 20_000 }; val p = protocol(clock)
+        assertEquals(listOf(TransferEffect.DropPending::class, TransferEffect.CloseChannel::class),
+            p.authenticated(0).map { it::class })
+        assertEquals(TransferProtocol.Phase.DISCONNECTED, p.phase)
+    }
+    @Test fun reviewHeartbeatWakeDoesNotShortenTheSocketReadDeadline() {
+        val p = protocol(); reviewing(p)
+        assertEquals(10_000L, p.nextDeadline())
+        assertEquals(30_000L, p.frameReadDeadline())
+    }
     @Test fun authenticatedHelloAndMatchingReadyPrecedeAnyOffer() {
         val p = protocol(); assertTrue(p.receive(TransferPeerMessage.Offer(batch)).isEmpty())
         assertEquals(listOf("HELLO"), p.authenticated().types())
