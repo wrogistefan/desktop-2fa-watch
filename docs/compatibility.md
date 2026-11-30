@@ -1,5 +1,9 @@
 # Desktop Vault Compatibility
 
+The owner-provided [transfer v0.3 profile](transfer/desktop-2fa-transfer-v0.3.md) is separate from vault-file compatibility and replaces the proposed E1/E2 wire/collision direction for future implementation. Its durable receipts require the [accepted Watch v2 storage design](transfer/vault-v2-proposal.md). Existing v1 files and their wire/storage rules remain unchanged. Watch can now
+read/write v2 snapshots, but no automatic migration or transfer receiver is added.
+See [v2 test evidence](testing/vault-v2-regressions.md).
+
 The current reference is Desktop-2FA **v0.10.0**, commit
 [`7d1089d6bee0f3f82678ca8a13988c742840fba0`](https://github.com/wrogistefan/desktop-2fa/tree/7d1089d6bee0f3f82678ca8a13988c742840fba0).
 This supersedes the old f2baf74 source comparison. The
@@ -92,7 +96,9 @@ Watch rejects unknown root and entry fields (including nested extension objects)
 before exposing a writable vault. They cannot silently disappear during a later
 manual addition. A higher version is not a request to reinterpret data as v1.
 
-Header byte `0x01` and an explicitly present JSON integer literal `1` are required.
+For v1, header byte `0x01` and an explicitly present JSON integer literal `1`
+are required. The new Watch v2 reader instead requires byte `0x02`, payload
+integer `2` and authenticated header AAD; it never interprets one as the other.
 Missing/null, string, Boolean, fractional/exponent and out-of-range values fail
 as invalid data; other Int versions fail as unsupported. Unsupported models also
 cannot be saved over existing files or used to create new ones. Errors preserve
@@ -107,15 +113,33 @@ separate supported copy; no automatic Watch repair or lossy conversion is added.
 
 ## Import/export plan
 
-The [selected-account package v1 proposal](transfer/package-v1.md) is a bounded,
-additive application contract, separate from D2FA v1 and any transport. It carries
-only user-selected explicit parameters, preserves nullable names and requires
-Watch preview/consent before one batch commit. It cannot replace the local vault
-or exchange vault passwords. Unsupported packages leave both vaults unchanged.
-The proposal adds no implementation/network permission. Collision/retry,
-receiver states and authenticated transport remain E2–E4 decisions; approval and
-all required evidence are gates before any later implementation. This direction
-does not close or redefine [whole-vault issue #10](https://github.com/wrogistefan/desktop-2fa-watch/issues/10).
+Name lookup now matches the pinned Desktop 0.10.0 resolution tiers (#35): exact
+case-sensitive `account_name` matches take precedence over issuer fallback. More
+than one match at the selected tier throws `AmbiguousEntryException` (an
+`IllegalArgumentException`); it never chooses by order or falls back from an
+ambiguous account name to an issuer. Missing matches still throw
+`IllegalArgumentException`, with a generic message. `removeEntry` resolves first
+and changes nothing on ambiguity/missing selection. Unique callers keep their
+signatures/behavior. `findEntries` remains an enumeration of both labels, not an
+implicit selector. Historical duplicate/null/empty records still load/display;
+there is no format/ID migration or edit/remove UI. Future additive transfer follows the supplied v0.3 collision/retry contract
+and must not use first-match lookup.
+
+The [historical E2 policy](transfer/collisions-retry.md) records the earlier
+manual collision choices and memory-only receipts. The owner-provided
+[transfer v0.3 specification](transfer/desktop-2fa-transfer-v0.3.md) supersedes
+those choices: skip unambiguous secret/parameter matches, reject the entire
+batch on conflicts or incoming duplicates, and atomically retain the latest
+128 encrypted receipts in Watch v2. It introduces no persistent account IDs,
+replacement, deletion or synchronization. UNKNOWN after receipt eviction is
+not proof that nothing was saved; duplicate checks and renewed local approval
+remain necessary when resending an unknown offer.
+
+The [E1 package proposal](transfer/package-v1.md) remains historical planning,
+not the final wire schema. Desktop must use v0.3's exact mandatory fields,
+canonical encoding, TOTP limits, watch consent and authenticated transport.
+Vault passwords/files are outside that account-transfer protocol. The proposal
+and current implementation do not close or redefine [whole-vault issue #10](https://github.com/wrogistefan/desktop-2fa-watch/issues/10).
 
 The D1 corpus records explicit supported/rejected cases and complete fields,
 including historical unsupported keys and the missing-version difference. D1
@@ -168,12 +192,28 @@ follow-up work on a separate branch:
    replacement confirmation and preservation of the old vault on failure.
 5. Measure KDF costs on a physical watch and select a practical transfer channel.
 
-Desktop already has encrypted whole-vault import/export commands. The first
-watch workflow should use the same v1 file, without an intermediate plaintext
-export. An imported file's password, invalidated session and legacy credential
+Desktop already has encrypted whole-vault import/export commands. That separate
+#10 proposal would use the same v1 file without an intermediate plaintext
+export; the selected-account v0.3 protocol transfers account records. An imported file's password, invalidated session and legacy credential
 cleanup must be handled consistently after replacement.
 
 Automatic sync and account merging are outside that initial scope. The model
 has no stable IDs, edit timestamps, or deletion records for resolving conflicts.
 Do not independently reduce watch KDF parameters under the existing version
 byte: those parameters are implicit in the v1 format.
+
+## Executed v2 migration compatibility check
+
+The actual pinned Desktop 0.10.0 bridge now receives a synthetic Watch v2 file
+produced by the migration helper. It must reject it with `UnsupportedFormat`,
+leave its bytes intact, and still load the retained v1 copy with all fields and
+fixed-time codes unchanged. Existing two-way v1 round trips and corpus hashes
+remain checked. This exercises the library, not the Desktop GUI; see the
+[migration backend report](testing/vault-migration-backend-2026-11-12.md).
+
+Migration safety-copy recovery is Watch-local: inventory and explicit read-only
+opening never change a Desktop vault or the Watch v1/v2 formats. The original
+v1 password is required. A safety copy can predate later changes; no writable
+restore or automatic downgrade is supplied. A healthy main keeps its normal
+unlock path; a missing main with residual migration files cannot initialize an
+empty replacement.

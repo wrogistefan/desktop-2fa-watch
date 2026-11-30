@@ -1,5 +1,21 @@
 # Security Model
 
+The optional experimental transfer native core retains a bounded pending write
+buffer across TLS retries and retains the imported credential after an
+authenticated close_notify until explicit disconnect/close. Fatal authentication
+and record errors invalidate it. Original session/Lock/reconnect limits remain
+mandatory; this is not cached vault unlocking. Ordinary builds remain offline
+and native-disabled. The [native lifecycle report](testing/transfer-native-lifecycle-2026-11-30.md)
+records compatibility, threat analysis, Desktop adapter follow-up and actual
+verification limits; the receiver is not enabled by this change.
+
+The [accepted Watch v2 design](transfer/vault-v2-proposal.md) defines the
+transfer-receipt format, header AAD, explicit opt-in migration, retained encrypted
+v1 safety copy and read-only recovery. The v2 codec/receipt validation is now
+implemented alongside the unchanged v1 format. An explicit migration backend is implemented but has no app entry point.
+Read-only archive recovery and internal migration/transfer session ownership are implemented; the end-user consent UI and network receiver remain pending. Design acceptance is not test evidence or release approval;
+Desktop wire compatibility does not imply direct v2 file compatibility.
+
 This describes the 0.2.0 MVP and its current boundaries. The app has not had an
 independent security audit. Report vulnerabilities through [Security Policy](../SECURITY.md).
 
@@ -65,9 +81,10 @@ requires storage review with its actual known/uncertain result and manual unlock
 never a blind automatic retry. A non-secret, file-scoped in-memory completion
 notice hands a disposed owner's outcome to a new Activity and survives further
 Activity recreation until explicit storage Retry acknowledges it. Notice identity
-prevents an old callback from clearing a newer outcome. No receipt is persisted;
-whole-process death loses this metadata, so inspect committed accounts after a
-restart before manually retrying. Recreated processes never recover an active
+prevents an old callback from clearing a newer outcome. This completion notice
+is memory-only; whole-process death loses it. It is separate from v2 encrypted
+transfer receipts. There is still no receiver producing those receipts, so
+inspect committed accounts after a restart before manually retrying. Recreated processes never recover an active
 session from saved state or cached credentials.
 
 Manual and internal batch additions use one privately copied, validated candidate
@@ -89,12 +106,26 @@ hides codes and cancels refresh without discarding an unexpired draft. Resume
 reads current wall time before displaying codes. No wake lock or background
 refresh is used. See [lifecycle checks](testing/lifecycle-regressions.md).
 
+Input/deadline and I/O-publication checks also reconcile actual window focus;
+the focus callback remains authoritative during its transition. This fixes a
+stale hidden-code state after Activity recreation without restoring its old
+session. See [integrated checks and physical limits](testing/wear-integration-2026-11-09.md).
+
 There is no guaranteed memory zeroization. Strings captured by running I/O can
 remain until that operation finishes; JVM garbage collection cannot prove
-erasure. The app does not yet block screenshots with `FLAG_SECURE` (#27).
+erasure. MainActivity requests secure-window capture protection on all screens
+and disables task screenshots on API 33+. This does not protect native IME
+windows, cameras, compromised OS/accessibility providers or establish ambient
+redaction. See the [screen-exposure assessment](testing/screen-exposure-2026-11-09.md)
+for tested behavior and missing physical/API checks (#27).
 Physical-watch/OEM fullscreen IME integration still needs #37 verification.
 
 ## File integrity and persistence
+
+Name-based library lookup/removal rejects ambiguous historical matches rather
+than choosing by order. Exact account names precede issuer fallback; failure
+does not remove a record. This is not an account identity scheme: future transfer
+must review all collision candidates explicitly. See [lookup checks](testing/lookup-regressions.md).
 
 AES-GCM authenticates the encrypted payload. Wrong passwords and modified
 ciphertext can surface as the same error. There is no rollback protection,
@@ -165,7 +196,7 @@ automatic stripping or migration is performed. Source-level format parity does
 not establish complete desktop interoperability; follow
 [issue #10](https://github.com/wrogistefan/desktop-2fa-watch/issues/10).
 The binary header and payload versions are independent checks. Payload version
-must be explicitly present as integer literal 1; missing or coerced values are
+must be explicitly present as an integer literal matching the supported header (1 or 2); missing or coerced values are
 not accepted as evidence of v1. The writer refuses unsupported model versions
 before mutation. This prevents ambiguous/lossy rewrites without changing KDF or
 encryption; it does not add rollback protection or recovery for unsupported data.
@@ -180,3 +211,31 @@ The current app has no `INTERNET` permission and no implemented account sync,
 analytics, or cloud workflow. The Wearable dependency alone does not constitute
 a transfer feature. ADB over Wi-Fi is a development connection outside the
 normal application workflow; turn debugging off when finished testing.
+
+V2 payload failures retain fixed diagnostic stages (UTF8, JSON_SYNTAX,
+JSON_TYPES, MODEL_SCHEMA, MODEL_VALIDATION), not original parser exception
+causes that could contain decrypted account/key text. This supports storage
+failure attribution without exposing input through an exception chain.
+
+The [migration backend](testing/vault-migration-backend-2026-11-12.md) preserves
+an exclusive encrypted v1 safety copy and never restores it automatically.
+It is not callable from the UI yet. Its future caller must use the session writer
+mutex and ownership/locking rules, inventory the copy during startup/recovery,
+and require local consent. The retained copy is app-private data, not an external
+backup; uninstall/reset/clearing app storage can remove it along with the vault.
+It does not include later additions and cannot recover a lost password.
+
+### Migration recovery inventory
+
+The Watch storage boundary also inspects the fixed no-backup safety-copy path.
+Only positive absence permits setup; residual migration directories block empty
+initialization when main is missing. A retained archive does not block a healthy
+main. Unknown metadata or symlinks/nonregular paths require review. The inventory
+is metadata, not authentication: explicit selection plus bounded password-authenticated
+v1 loading and before/after fingerprint checks are required for read-only access.
+The existing session forbids edits/saves in recovery mode. No automatic restore,
+rollback, cleanup, downgrade or merging is provided. The copy may be stale and
+does not recover a lost password. App-private metadata checks assume a trusted
+OS; they are not a defense against an OS/root attacker replacing files. Actual
+Android backup/device-transfer, lifecycle and physical durability evidence is
+still required. No transfer receiver is enabled by this inventory change.

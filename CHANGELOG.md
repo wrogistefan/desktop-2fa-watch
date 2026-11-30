@@ -7,7 +7,113 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Native transfer lifecycle
+
+- Keep an authenticated peer's imported credential after TLS close_notify until
+  explicit disconnect/close, while authentication failures still invalidate it.
+  Retain a bounded native write buffer across TLS retries and expose disconnect
+  in the shared Android binding. Add real TLS backpressure/JNI regressions and
+  an opt-in synthetic product-binding device smoke. Receiver integration and
+  coordinated Desktop adapter/source-pin updates remain pending.
+
+### Optional transfer native packaging
+
+- Add explicit default-off native core packaging to the Watch app, reusing the
+  pinned shared JNI binding with test API disabled, licenses and APK export/ABI
+  guards. Ordinary builds remain offline without transfer-native libraries.
+
+### Transfer session adapter
+
+- Connect protocol effects to authenticated session reads and approved writes,
+  with lifecycle invalidation, bounded output, reconnect settlement and a
+  process-wide receive lease. Add a deadline-only Activity network action.
+  Native/socket and receiver UI callers remain pending.
+
+### Transfer protocol foundations
+
+- Add one-batch authenticated protocol ordering, consent/cancellation effects,
+  reconnect STATUS gating and monotonic budgets. Add read-only authenticated
+  STATUS to the password session without writes or implicit migration. The
+  serialized effect adapter and network/UI receiver remain pending.
+
+### Transfer wire foundations
+
+- Add strict Desktop-to-Watch message schemas and metadata-only Watch replies,
+  with bounded exact framing and monotonic read deadlines. No network receiver
+  or protocol ordering controller is enabled.
+
+### Transfer activation foundations
+
+- Add session-owned, explicit v1-to-v2 migration consent with a private reviewed
+  baseline, shared writer ownership and Lock/late-save handling. Unlock never
+  migrates. The confirmation UI and receiver entry point remain pending.
+
+### Transfer session foundations
+
+- Connect internal transfer planning/approval to the password session and shared
+  writer mutex, reject stale consent, block competing manual additions and hide
+  pending data on Lock/disposal. No receiver UI or network permission is enabled.
+
+### Transfer commit foundations
+
+- Add a local approval/cancellation boundary and receipt-verified publication
+  backend using the existing encrypted atomic writer. Recheck stale snapshots,
+  reconcile uncertain outcomes, preserve recovery warnings and prevent automatic
+  write retries. Session/network/UI integration remains separate.
+
+### Transfer validation foundations
+
+- Add strict offline OFFER parsing and pure v2 batch/receipt preparation with
+  exact-byte digests, whole-batch conflict rejection, historical duplicate
+  checks and shared synthetic Desktop handoff vectors. No network receiver,
+  approval UI or save integration is enabled.
+
+### Isolated transport experiment
+
+- Add a standalone synthetic Watch Wi-Fi smoke APK and Python/CFFI peer using
+  the approved native PAKE/importer/TLS profile. Keep the product app offline;
+  no vault/account access or receiver UI is enabled. Record host/Android build
+  evidence and required physical-watch gates before real-secret reception.
+
+### Storage foundations
+
+- Discover retained Watch migration copies during startup/recovery, block empty
+  initialization if main is missing with migration artifacts, and offer explicitly
+  selected password-authenticated read-only v1 viewing after unlock errors.
+  Keep healthy main unlock behavior and leave all recovery files untouched.
+
+
+- Add an explicit-consent migration backend that retains/verifies an encrypted
+  v1 safety copy and reconciles uncertain v2 publication by authenticated read.
+  No app entry point or automatic migration is enabled. Archive recovery,
+  lifecycle/consent UI and device durability checks remain prerequisites.
+
+- Add a separate Watch vault v2 codec with authenticated header and strict
+  encrypted receipt validation. Preserve v1 output and existing v2 receipts
+  through manual additions, including stale-baseline checks. No automatic
+  migration, transfer receiver, network permission or migration UI is enabled.
+
+### Documentation
+
+- Import the owner-provided transfer specification v0.3 and document the accepted
+  Watch v2 storage/receipt, opt-in migration and recovery design. Explain the
+  distinction between transfer wire compatibility and direct vault-file
+  compatibility with Desktop. No receiver, format migration or v2 implementation
+  is included in this documentation change.
+
+## [0.3.0] - 2026-11-11
+
+Local foundations for future transfer; no transport or receiver is implemented. Vault v1 and KDF parameters are unchanged. Keep the existing vault password: remembered-password auto-unlock has been removed. No automatic vault migration is required. Roadmap #13 and outstanding device/platform checks remain open.
+
 ### ✨ Changed
+
+- Request secure-window capture protection on every app screen and disable
+  recents screenshots on API 33+. Document capture/accessibility tradeoffs and
+  independently unverified OEM/ambient behavior (#27).
+
+- Resolve exact account names before issuer fallback; reject ambiguous lookup or
+  removal without changing data, independent of entry order. Preserve historical
+  duplicate/null records without an ID or format migration (#35).
 
 - Lock on screen off/device lock, Activity stop or 60 seconds without user input.
   Pause/focus loss hides codes without discarding an unexpired editing session;
@@ -34,6 +140,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🧪 Testing
 
+- Record physical SM-L705F evidence: 16 core cases passed and one emulator-only PIN case skipped; five KDF runs (90 samples), native Samsung keyboard, device Lock, recents and AOD observations. Include real-save/Lock record preservation and a bounded partial-write failure model. Actual OOM/full-volume and broader platform coverage remain unverified (#64).
+
+- Record 15 integrated Wear emulator regressions for lock, actual owned-key loss,
+  native fullscreen IME, late I/O and process termination. The later physical
+  evidence records the completed subset and remaining limitations; #37 stays open.
+
 - Add a pinned actual Desktop Python ↔ Kotlin runner for fields, ordering,
   duplicate/null names, fixed-time TOTP codes, safe rejection and both round-trip
   directions; CI uses pinned Python/dependencies and verifies the bridge ran (#29).
@@ -53,6 +165,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Samsung's fullscreen editor still hides the wizard heading despite IME hints.
 
 ### 🐛 Fixed
+
+- Reconcile actual window focus before input and I/O publication after Activity
+  recreation, so an explicitly reopened vault can display codes again. Keep
+  pause/focus-loss hiding and all session-lock triggers (#37).
 
 - Invalidate session ownership before Lock/disposal, reject late I/O publication,
   clear sensitive drafts, serialize old/new Activity I/O, and require storage

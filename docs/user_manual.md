@@ -3,6 +3,19 @@
 This manual covers the development version after the 0.2.0 MVP. The app runs independently on a Wear OS watch
 and generates TOTP codes locally. A phone companion and cloud account are not required.
 
+## Storage compatibility for future transfer
+
+This development version adds support for the Watch v2 encrypted storage format.
+It does not migrate your vault on update, unlock or manual account addition.
+Existing v1 files keep their format and password. Transfer and the migration
+consent screen are not available yet; the accepted migration design requires
+explicit consent and an encrypted safety copy before upgrading a user's file.
+
+Older Watch versions and the pinned Desktop 0.10.0 reader cannot open a v2 file.
+Future selected-account transfer uses a separate protocol and does not require
+changing the Desktop vault format. A retained pre-migration copy will not contain
+accounts added later. See the [format/recovery design](transfer/vault-v2-proposal.md).
+
 ## Installation
 
 Build and run the app from Android Studio, or install the debug APK using ADB.
@@ -189,6 +202,11 @@ available as an app workflow.
 
 ## Troubleshooting
 
+App screenshots, screen recording and screen sharing may appear blank because
+the app requests secure-window protection. This does not cover a keyboard's
+separate fullscreen window or physical observation. Use synthetic examples when
+reporting UI problems; never attach real account keys, passwords or live codes.
+
 | Symptom | What to check |
 |---------|---------------|
 | Loading takes time | Argon2id uses 128 MiB per derivation; performance varies by device |
@@ -201,3 +219,13 @@ available as an app workflow.
 
 Report reproducible problems with synthetic data through
 [GitHub Issues](https://github.com/wrogistefan/desktop-2fa-watch/issues).
+
+### Read-only copy from before transfer migration
+
+If a prior, explicitly confirmed Watch migration retained a v1 safety copy,
+Review recovery files can list it as **Before transfer migration**. Use the
+original password and choose the source explicitly. This view cannot save or
+restore over the current vault. It may omit accounts added after the copy was
+made. If main is missing but migration files remain, creating a new empty vault
+is disabled. An unreadable copy or wrong password leaves all files unchanged.
+The current app still has no transfer/migration activation screen.

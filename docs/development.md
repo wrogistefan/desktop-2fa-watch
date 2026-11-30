@@ -1,5 +1,9 @@
 # Development & Testing
 
+The [2026-11-30 native/device checkpoint](testing/transfer-native-lifecycle-2026-11-30.md)
+records the opt-in product JNI smoke, native lifecycle regressions and the
+incomplete physical KDF/session run. Keep those evidence scopes separate.
+
 ## Build requirements
 
 - Android Studio with support for the repository's Android Gradle Plugin 9.4.1.
@@ -179,6 +183,10 @@ See [execution evidence](testing/interop-regressions.md).
 
 ## Install and launch
 
+For current session/Keystore integration and the still-required isolated
+physical-watch phase, use the [C5 report/checklist](testing/wear-integration-2026-11-09.md).
+Do not run a blanket connected-device suite against a personal Watch/profile.
+
 ```bash
 adb devices -l
 adb -s <device-serial> install -r app/build/outputs/apk/debug/app-debug.apk
@@ -265,6 +273,11 @@ do not establish that typing is comfortable on a real watch.
 
 ## Screenshot provenance
 
+Current app windows request capture protection; README images below predate
+that control. See the [screen-exposure assessment](testing/screen-exposure-2026-11-09.md)
+for the synthetic calibration test, restricted capture workflow and untested
+physical/ambient cases. Do not disable the flag on personal data for a screenshot.
+
 `assets/screenshots/accounts.png`, `vault-actions.png`, and `empty-vault.png`
 were copied without editing from that emulator run. Names and codes belong to
 synthetic test fixtures. The repeated account names demonstrate the regression
@@ -278,8 +291,19 @@ used the temporary IME workaround described above.
 
 ## Versioning
 
-The MVP increments app SemVer from 0.1.0 to **0.2.0** and Android `versionCode`
-from 2 to **3** in `app/build.gradle.kts`. Feature additions justify the minor
-increment while the project is pre-1.0. This is not a declaration of a stable
-1.0 API or a published store release. The v0.2.0 tag marks the MVP baseline; subsequent wizard work is documented
-under Unreleased in the changelog. Vault header/payload versions remain **1**.
+The opt-in [physical KDF protocol](testing/kdf-measurement-protocol.md) provides
+synthetic measurement commands and limits for the final device phase (#30).
+Do not treat an emulator harness check as a physical latency/memory result.
+
+Version **0.3.0** uses Android `versionCode` **4** in `app/build.gradle.kts`.
+The minor increment follows the project's pre-1.0 SemVer convention: the account
+wizard, password-only sessions, automatic locking and storage/recovery behavior
+extend the v0.2.0 MVP (code 3). The annotated v0.3.0 tag marks these local
+foundations; it is not a Play Store publication or transfer-protocol approval.
+Vault header/payload versions stay **1** and KDF parameters are unchanged; no
+automatic vault migration is required. Existing users must retain their vault
+password because remembered-password auto-unlock has been removed.
+
+Physical results and unverified scenarios are in the
+[device report](testing/physical-watch-2026-11-11.md). Roadmap #13 remains open;
+communication and the remaining gates are separate work.

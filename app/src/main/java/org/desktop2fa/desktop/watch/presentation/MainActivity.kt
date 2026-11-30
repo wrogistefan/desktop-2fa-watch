@@ -64,7 +64,7 @@ open class MainActivity : ComponentActivity() {
         private set
 
     internal open fun createSessionStorage(context: Context): VaultSessionStorage =
-        VaultSessionStorage(File(context.filesDir, "vault.d2fa")) { VaultSecurityManager.clearPassword(context) }
+        VaultSessionStorage(File(context.filesDir, "vault.d2fa"), context.noBackupFilesDir) { VaultSecurityManager.clearPassword(context) }
 
     protected open fun monotonicMillis(): Long = SystemClock.elapsedRealtime()
     protected open fun wallClockMillis(): Long = System.currentTimeMillis()
@@ -102,6 +102,9 @@ open class MainActivity : ComponentActivity() {
     }
 
     internal fun checkSessionDeadline(): Boolean {
+        // A recreated window can already own focus without another Activity
+        // callback. Reconcile before accepting input or publishing I/O results.
+        focused = hasWindowFocus()
         deviceReady = getSystemService(PowerManager::class.java).isInteractive &&
             // Wear OS may keep an insecure Keyguard showing but occluded by the
             // app. That is not an authentication-locked device (isDeviceLocked).
@@ -139,6 +142,14 @@ open class MainActivity : ComponentActivity() {
         if (currentSession === session && session.acceptsUiToken(token) && input() && session.acceptsUiToken(token)) action()
     }
 
+    /** Incoming transport events check ownership/deadlines without renewing local inactivity. */
+    internal fun networkAction(session: VaultSession, token: Any, action: () -> Unit): Boolean {
+        if (!started || currentSession !== session || !session.acceptsUiToken(token) ||
+            !checkSessionDeadline() || !session.acceptsUiToken(token)) return false
+        action()
+        return true
+    }
+
     override fun onStart() {
         super.onStart()
         started = true
@@ -171,8 +182,9 @@ open class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        focused = hasFocus
         checkSessionDeadline()
+        // The callback is authoritative during the focus transition itself.
+        focused = hasFocus
         if (hasFocus) clockRevision++
     }
 
@@ -199,6 +211,9 @@ open class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Protect every screen, including transitions and unmasked key entry.
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
 
         val filter = IntentFilter().apply {
@@ -374,6 +389,11 @@ open class MainActivity : ComponentActivity() {
                                     enabled = !operationPending
                                 ) {
                                     Text("Unlock")
+                                }
+                                if (errorMessage != null) {
+                                    Button(onClick = { act { listRecovery() } }, enabled = !operationPending) {
+                                        Text("Review recovery files")
+                                    }
                                 }
                             }
                         }

@@ -1,5 +1,31 @@
 # UI Test Reports
 
+The [2026-11-30 native lifecycle/device checkpoint](transfer-native-lifecycle-2026-11-30.md)
+tracks current work and explicitly distinguishes incomplete runs from passes.
+
+The [migration backend report](vault-migration-backend-2026-11-12.md) records
+copy/publication fault tests and actual Desktop v2 rejection/v1 recovery reading.
+
+The [vault v2 codec report](vault-v2-regressions.md) records storage/receipt
+regressions and distinguishes them from pending migration and transport gates.
+
+The [physical SM-L705F report](physical-watch-2026-11-11.md) records current
+synthetic device runs, initial fixture failures and remaining manual/measurement
+checks. It does not close the physical roadmap gates.
+
+The [KDF measurement protocol](kdf-measurement-protocol.md) prepares the opt-in
+synthetic harness; actual physical measurements remain the final #30 gate.
+
+The [dated Wear integration report/checklist](wear-integration-2026-11-09.md)
+records the current #37 emulator pass and explicitly unperformed physical phase.
+It does not close the hardware gate or turn older device reports into new evidence.
+
+The [screen-exposure assessment](screen-exposure-2026-11-09.md) distinguishes
+secure-window protection from task previews and unverified physical ambient behavior.
+
+The [lookup report](lookup-regressions.md) records #35 exact-name precedence,
+ambiguity-safe removal and reordered/null/duplicate JVM regressions.
+
 The [batch report](batch-regressions.md) describes #36 immutable proposals,
 serialized competing sessions and encrypted whole-batch save/failure checks.
 
@@ -57,3 +83,22 @@ verification distinctions and storage-review feedback after post-save errors.
 The [recovery path follow-up](recovery-path-regressions.md) records the assessment
 of late #46 review findings, no-follow opens, changed selections and debug-host
 containment tests, including the limits of metadata-based checks.
+
+- [Watch migration-copy recovery, 2026-11-12](migration-recovery-2026-11-12.md): metadata inventory and explicit read-only opening; final run/device limitations are listed in the report.
+- [Isolated Watch transport PoC, 2026-11-12](transfer-watch-poc-2026-11-12.md): synthetic-only standalone harness, executed JVM/Windows checks and pending device gates.
+
+- [OFFER foundations, 2026-11-12](transfer-offer-foundations-2026-11-12.md): offline parser/planner and shared synthetic vectors; receipt/save integration remains pending.
+
+- [Transfer publication backend, 2026-11-13](transfer-commit-2026-11-13.md): local approval gate, actual receipt verification and fault regressions; device tests deferred to final acceptance.
+
+- [Transfer session integration (2026-11-13)](transfer-session-2026-11-13.md): synthetic ownership, consent and Lock/cancellation checks.
+
+- [Transfer wire codec checks (2026-11-13)](transfer-wire-2026-11-13.md): strict schemas, exact bytes and bounded synthetic streams.
+
+- [Transfer activation session checks (2026-11-13)](transfer-activation-2026-11-13.md): explicit consent, stale baselines and Lock during migration.
+
+- [Transfer protocol and STATUS (2026-11-13)](transfer-protocol-2026-11-13.md): synthetic state transitions, real encrypted read-only queries and Lock/cancellation boundaries.
+
+- [Transfer owner adapter (2026-11-13)](transfer-owner-2026-11-13.md): synthetic end-to-end protocol/session integration and blocked-writer/lifecycle cases.
+
+- [Optional native app packaging (2026-11-13)](transfer-native-app-2026-11-13.md): generated APK identities, ABIs, exports, licenses and off/on/off isolation.
