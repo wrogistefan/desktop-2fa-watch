@@ -2,10 +2,13 @@
 
 Developer-only composition test, never an app feature. This project compiles the
 actual Watch worker, startup codec, conditional JNI port and production binding
-into an isolated host JAR. No Android UI, vault, account, socket or user code is
+into an isolated host JAR. No Android UI, vault, account or user data is
 opened. The helper creates both native roles, exchanges public markers, reconnects
 with fresh full TLS and requires fatal rejection of a modified encrypted record.
 It runs 100 pairs with fresh synthetic IDs and known public test codes.
+It also exercises fragmented 35 KiB frames through the actual pump and one
+loopback SocketChannel/reactor round trip. The loopback peer uses the production
+JNI binding directly; it is not Desktop application code or a LAN acceptance test.
 
 Use the repository Wrapper and a trusted pinned native JNI library built with
 `D2FA_TEST_API=OFF`, plus host JDK 17:

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Transfer TLS framing and socket worker
+
+- Add bounded authenticated framing, partial SocketChannel I/O, fixed deadlines,
+  bounded frame handoff and selector cancellation joined before cleanup returns.
+  Extend real-JNI host checks with fragmented frames and loopback transport;
+  prepare an explicitly gated synthetic device pump check. No receiver entry
+  point or new network permission is enabled.
+
 ### Transfer native channel owner
 
 - Add a blocking worker-owned Watch JNI context adapter with full-TLS I/O gating,

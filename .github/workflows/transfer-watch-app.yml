@@ -2,9 +2,9 @@ name: Optional Watch native core
 on:
   push:
     branches: ["feature/*", "main"]
-    paths: ["native/**", "app/build.gradle.kts", "app/transfer-native-rules.pro", "app/src/main/AndroidManifest.xml", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/transferNative/**", ".github/workflows/transfer-watch-app.yml"]
+    paths: ["native/**", "app/build.gradle.kts", "app/transfer-native-rules.pro", "app/src/main/AndroidManifest.xml", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferTlsPump.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketReactor.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketLifetime.kt", "app/src/androidTest/java/org/desktop2fa/desktop/watch/transfer/**", "app/src/transferNative/**", ".github/workflows/transfer-watch-app.yml"]
   pull_request:
-    paths: ["native/**", "app/build.gradle.kts", "app/transfer-native-rules.pro", "app/src/main/AndroidManifest.xml", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/transferNative/**", ".github/workflows/transfer-watch-app.yml"]
+    paths: ["native/**", "app/build.gradle.kts", "app/transfer-native-rules.pro", "app/src/main/AndroidManifest.xml", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferTlsPump.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketReactor.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketLifetime.kt", "app/src/androidTest/java/org/desktop2fa/desktop/watch/transfer/**", "app/src/transferNative/**", ".github/workflows/transfer-watch-app.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,11 +34,11 @@ jobs:
         run: python -m unittest discover -s native/poc -p 'test_verify_*.py' -v
       - name: Ordinary app stays offline without native payload
         run: |
-          ./gradlew :app:assembleDebug --stacktrace
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
           python native/poc/verify_android_poc.py app/build/outputs/apk/debug/app-debug.apk --watch-app --without-native --offline
       - name: Explicit optional core builds all three ABIs with test API off
         run: |
-          ./gradlew -Pd2faTransferNative=true -Pd2faBoringSSLSource="$PWD/build/boringssl-source" :app:assembleDebug --stacktrace
+          ./gradlew -Pd2faTransferNative=true -Pd2faBoringSSLSource="$PWD/build/boringssl-source" :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
           python native/poc/verify_android_poc.py app/build/outputs/apk/debug/app-debug.apk --watch-app --offline
       - name: Turning option off cannot retain stale native libraries or notices
         run: |

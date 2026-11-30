@@ -15,6 +15,12 @@ and observable cleanup failures. Its real JNI port is compiled only with the
 optional native flag. It does not replace UI/session Lock guards, the receive
 lease, Wi-Fi routing or local consent; no app entry point invokes it yet.
 
+The internal [TLS/frame socket worker](transfer/tls-pump-v1.md) adds bounded
+queues, fixed whole-frame deadlines, stale-worker isolation and joined selector
+cancellation. A socket must already be explicitly network-bound; no receiver
+entry point or network permission is enabled. Host loopback tests do not prove
+Wear OS lifecycle or paired LAN behavior.
+
 The [accepted Watch v2 design](transfer/vault-v2-proposal.md) defines the
 transfer-receipt format, header AAD, explicit opt-in migration, retained encrypted
 v1 safety copy and read-only recovery. The v2 codec/receipt validation is now
