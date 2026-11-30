@@ -83,7 +83,7 @@ notice hands a disposed owner's outcome to a new Activity and survives further
 Activity recreation until explicit storage Retry acknowledges it. Notice identity
 prevents an old callback from clearing a newer outcome. This completion notice
 is memory-only; whole-process death loses it. It is separate from v2 encrypted
-transfer receipts. There is still no receiver producing those receipts, so
+transfer receipts. No receiver producing those receipts has been implemented, so
 inspect committed accounts after a restart before manually retrying. Recreated processes never recover an active
 session from saved state or cached credentials.
 

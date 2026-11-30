@@ -157,7 +157,8 @@ connect to Desktop over local Wi-Fi, display a fresh pairing code on Watch and
 enter it on Desktop. Review selected accounts and approve the complete batch on
 Watch. Existing accounts remain; matching accounts are skipped and conflicts
 reject the batch. Neither vault password is transmitted. Enabling receipt-aware
-Watch v2 storage requires a separate explanation and local migration consent.
+Watch v2 storage requires reviewing the [activation explanation](transfer/activation-v1.md)
+and giving separate local migration consent.
 
 A dropped connection may leave a saved or unknown result; never infer that a
 cancel or timeout rolled back a save. The protocol uses encrypted receipts and

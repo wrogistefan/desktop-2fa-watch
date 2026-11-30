@@ -15,11 +15,12 @@ app cannot receive accounts or be unlocked by a peer. Ordinary standalone use
 continues without enabling transfer.
 
 A v1 user must first review and explicitly confirm the separate
-[v2 activation contract](activation-v1.md): older readers reject the rewritten
+[Watch v2 activation contract](activation-v1.md): older readers reject the rewritten
 main vault, the encrypted no-backup v1 safety copy needs its original password,
 and it does not contain later additions. Declining keeps ordinary v1 operation.
-Unlock, migration completion and incoming messages do not start receiving or
-approve an OFFER. A v2 session still needs explicit local receive consent.
+Watch storage v2 and the v1 activation contract/wire profile are separate
+version spaces. Unlock, migration completion and incoming messages do not start
+receiving or approve an OFFER. A v2 session still needs explicit local receive consent.
 
 ## State and event contract
 
@@ -47,9 +48,10 @@ They must not restore a closed session through late callbacks.
 
 | Boundary | Required v0.3 behavior |
 | --- | --- |
-| Pre-TLS / application frame | 2048 / 262144 bytes; exact length-prefixed reads must preserve following TLS bytes. |
+| Pre-TLS frame | 2048 bytes; exact length-prefixed reads must preserve following TLS bytes. |
+| Authenticated application frame | 262144 bytes; never accepted as plaintext startup data. |
 | Batch | 1–50 accounts; exact mandatory fields, canonical encodings and supported TOTP parameters. |
-| Pairing | Fresh single-use eight-ASCII-digit code; three minutes from display on Watch monotonic time; at most three PAKE attempts per receive-screen opening. No automatic PAKE retry. |
+| Pairing | Fresh single-use eight-ASCII-digit code; three minutes from display on Watch monotonic time; at most three explicitly user-started PAKE attempts per receive-screen opening, each with a newly generated Watch code. No automatic PAKE retry or code reuse. |
 | Session | Original START plus 15 minutes at Watch, bounded also by Desktop expiry. Reconnect never resets it. |
 | Review | At most five minutes, within the session and existing local lock policy. |
 | I/O | START/CHALLENGE/PAKE_A: five seconds each. Remaining PAKE/TLS after Desktop code submission: 15 seconds within code expiry. Complete application frame: 15 seconds outside REVIEW, 30 seconds in REVIEW. |
@@ -57,7 +59,7 @@ They must not restore a closed session through late callbacks.
 | Reconnect | Only after full authentication, at most two attempts two seconds apart, one native/socket owner at a time, fresh full TLS with retained RAM-only imported credential. |
 | Receipts | Latest 128 encrypted receipts, committed atomically with additions, retained across restart in Watch v2. No separate plaintext journal. |
 
-Existing Lock, screen-off/device-lock, Activity-stop and 60-second inactivity
+Existing Lock, screen-off/device-lock, Activity stop and 60-second inactivity
 rules always win. Focus loss/IME alone preserves an unexpired draft, but hides
 codes as required by the existing policy. Network callbacks enter through
 `networkAction`; local approval/cancel uses `userAction`. A five-minute review
