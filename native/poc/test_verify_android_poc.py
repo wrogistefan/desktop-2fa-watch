@@ -10,7 +10,7 @@ import zipfile
 
 
 class LicensePackagingTest(unittest.TestCase):
-    jni_methods = ("create", "message", "finish", "tlsStart", "tlsStep", "feed", "drain", "write", "read", "close")
+    jni_methods = ("create", "message", "finish", "tlsStart", "tlsStep", "feed", "drain", "write", "read", "disconnect", "close")
 
     def verify(self, notices, apk_name="synthetic.apk", missing_jni=None, extra_symbol=None):
         symbols = ["d2fa_create"] + ["Java_org_desktop2fa_transfer_NativeCore_" + method
@@ -66,7 +66,10 @@ class LicensePackagingTest(unittest.TestCase):
                                 missing_jni=method)
 
     def test_test_key_and_unexpected_exports_still_fail(self):
-        for symbol in ("Java_org_desktop2fa_transfer_NativeCore_testKey", "d2fa_test_key", "SSL_new"):
+        for symbol in ("Java_org_desktop2fa_transfer_NativeCore_testKey",
+                       "Java_org_desktop2fa_transfer_NativeCore_testBoundedOutput",
+                       "Java_org_desktop2fa_transfer_NativeCore_testShutdown",
+                       "d2fa_test_key", "d2fa_test_bounded_output", "d2fa_test_shutdown", "SSL_new"):
             with self.subTest(symbol=symbol):
                 with self.assertRaisesRegex(SystemExit, "Android private export guard failed"):
                     self.verify({"PROJECT-LICENSE": b"synthetic", "BORINGSSL-LICENSE": b"synthetic"},

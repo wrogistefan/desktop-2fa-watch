@@ -16,4 +16,6 @@ object NativeCore {
     external fun close(handle: Long)
     /** Symbol only exists in D2FA_TEST_API builds. This binding must not ship. */
     external fun testKey(handle: Long): ByteArray?
+    external fun testBoundedOutput(handle: Long, capacity: Int): Int
+    external fun testShutdown(handle: Long): Int
 }

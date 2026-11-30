@@ -1,5 +1,14 @@
 # Security Model
 
+The optional experimental transfer native core retains a bounded pending write
+buffer across TLS retries and retains the imported credential after an
+authenticated close_notify until explicit disconnect/close. Fatal authentication
+and record errors invalidate it. Original session/Lock/reconnect limits remain
+mandatory; this is not cached vault unlocking. Ordinary builds remain offline
+and native-disabled. The [native lifecycle report](testing/transfer-native-lifecycle-2026-11-30.md)
+records compatibility, threat analysis, Desktop adapter follow-up and actual
+verification limits; the receiver is not enabled by this change.
+
 The [accepted Watch v2 design](transfer/vault-v2-proposal.md) defines the
 transfer-receipt format, header AAD, explicit opt-in migration, retained encrypted
 v1 safety copy and read-only recovery. The v2 codec/receipt validation is now

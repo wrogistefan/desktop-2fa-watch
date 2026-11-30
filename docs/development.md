@@ -1,5 +1,9 @@
 # Development & Testing
 
+The [2026-11-30 native/device checkpoint](testing/transfer-native-lifecycle-2026-11-30.md)
+records the opt-in product JNI smoke, native lifecycle regressions and the
+incomplete physical KDF/session run. Keep those evidence scopes separate.
+
 ## Build requirements
 
 - Android Studio with support for the repository's Android Gradle Plugin 9.4.1.
