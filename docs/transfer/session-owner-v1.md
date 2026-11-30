@@ -1,5 +1,10 @@
 # Serialized Watch session/transport adapter
 
+The [single receive reservation](receive-reservation-v1.md) now acquires the
+same process slot before startup knows SID, then binds it to this actor after
+CHALLENGE. Logical cancellation cannot release either stage before transport
+cleanup acknowledgment; the known-SID open helper remains available.
+
 `VaultTransferOwner` connects `TransferProtocol` effects to the existing
 `VaultSession` planning, receipt lookup, local approval and atomic commit API.
 It has no socket, discovery, native key or receiver screen. Only a manually

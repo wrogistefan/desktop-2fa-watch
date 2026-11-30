@@ -1,5 +1,11 @@
 # Security Model
 
+The [receive reservation](transfer/receive-reservation-v1.md) now holds one
+process slot before startup knows SID. A later one-time bind retains the same
+UI/storage epoch; logical cancellation never acknowledges native/socket/network
+cleanup. The convenience known-SID helper remains available. No new network
+entry point, permission, data format or password-cache behavior is enabled.
+
 The internal [startup socket](transfer/startup-socket-v1.md) requires an explicit
 network binder before connecting and never falls back to an unbound socket.
 Bounded exact reads and fixed deadlines protect the plaintext startup boundary;

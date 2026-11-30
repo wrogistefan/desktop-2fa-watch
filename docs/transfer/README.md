@@ -18,6 +18,8 @@ are separate version spaces.
 - [Channel/session link](channel-session-link-v1.md): guarded typed input,
   consent/storage effects, timed output and Lock-prioritized joined cleanup;
   platform startup and app entry point remain pending.
+- [Single receive reservation](receive-reservation-v1.md): reserve before TCP,
+  bind SID after CHALLENGE and retain one slot until physical cleanup completes.
 
 The [2026-11-30 native lifecycle checkpoint](../testing/transfer-native-lifecycle-2026-11-30.md)
 records the close_notify/pending-write/product-binding corrections and the

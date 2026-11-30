@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   post-merge checks and manual dispatch. Supersede obsolete runs per PR/workflow
   and avoid duplicate feature-push/PR executions.
 
+### Receive reservation before startup
+
+- Reserve one process-wide receive slot before TCP knows SID, bind it once after
+  CHALLENGE and retain it through canceled scopes until resource acknowledgment.
+  Preserve existing known-SID actor entry and local unlock/v2/idle guards.
+
 ### Transfer startup socket
 
 - Add numeric IPv4 startup connection with a mandatory explicit network binder,
