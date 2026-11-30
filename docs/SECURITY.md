@@ -1,5 +1,10 @@
 # Security Model
 
+The unused [Wi-Fi lease adapter](transfer/wifi-lease-v1.md) requests only explicit
+Wi-Fi, guards each socket binding and treats network replacement as loss rather
+than fallback. Stop invalidates binders immediately; failed unregister retains
+its handle for retry. No manifest permission or receiver entry is added.
+
 The [receive reservation](transfer/receive-reservation-v1.md) now holds one
 process slot before startup knows SID. A later one-time bind retains the same
 UI/storage epoch; logical cancellation never acknowledges native/socket/network
