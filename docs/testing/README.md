@@ -10,8 +10,8 @@ The [native-channel worker checks](transfer-native-channel-2026-11-30.md) cover
 scripted JNI lifecycle/deadline boundaries separately from real transport tests.
 
 The [physical pump/Keystore checkpoint](physical-transfer-pump-2026-11-30.md)
-records the corrected ARM JNI/frame pass, isolated key-loss pass and incomplete
-final ADB restoration checks without replacing earlier reports.
+records the corrected ARM JNI/frame pass, isolated key-loss pass and final
+ordinary-app restoration checks without replacing earlier reports.
 
 The [2026-11-30 startup codec report](transfer-preflight-2026-11-30.md) records
 synthetic pre-TLS schema/context/framing checks, separately from authentication.

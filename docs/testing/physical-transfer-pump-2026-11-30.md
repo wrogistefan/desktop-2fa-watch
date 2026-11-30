@@ -62,11 +62,13 @@ it was not changed. A single wake key event was used; device credentials and
 keyboard selection were not changed. Last intermediate battery measurement was
 77%, 33.5 C, before the successful bounded-wake test.
 
-ADB disconnected during the final optional-native skip/process/battery checks.
-Those checks and device-report removal are pending reconnection; no final-device
-state or successful skip is inferred. The complete Keystore report was copied
-locally as `build/validation/keystore-wake-device-20261130.txt` before disconnect.
-Only its exact owned device report may be removed after verifying the local copy.
+ADB disconnected during the initial final-state checks. After the owner woke the
+Watch and ADB reconnected, the optional pump test correctly skipped (status -4)
+on the ordinary native-disabled app; this is not a passed native test. Both own
+package processes were force-stopped. Screen timeout read back as 30000 ms;
+final battery was 76%, 33.0 C. The complete Keystore report was copied locally
+as `build/validation/keystore-wake-device-20261130.txt` before disconnect. Its
+exact owned device path was absent at final cleanup; no broader deletion occurred.
 
 Android session/socket bridge lifecycle, Wi-Fi/routing/permissions, paired
 Desktop, full lifecycle suite and natural ambient remain NOT RUN for these changes.
