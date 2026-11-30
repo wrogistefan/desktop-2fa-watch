@@ -96,6 +96,18 @@ activity; merely opening an editor does not disable timeout. Resume uses current
 wall time. Physical-watch/OEM IME integration still needs #37 evidence; see the
 [current emulator report](testing/lifecycle-regressions.md).
 
+## Selected-account receiver contract (not enabled)
+
+The [v0.3 receiver contract](transfer/receiver-states.md) defines separate local
+storage activation, Wi-Fi peer selection, Watch-displayed code, full native TLS,
+whole-batch added/skipped preview and explicit final approval. There are no
+per-item collision edits or intentional duplicate-copy choices. Setup keys and
+current TOTP codes never identify imports. Keyboard Next/Done does not approve
+migration or a transfer. Lock and the existing 60-second inactivity rule remain
+active; passive network traffic cannot renew them. Receipts persist encrypted
+with the batch, while pending secrets and approval remain memory-only.
+The screens and transport adapter are pending; this is not device UX evidence.
+
 ## Validation status
 
 All app screens request secure-window capture protection; API 33+ also disables

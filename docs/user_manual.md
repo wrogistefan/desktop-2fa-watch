@@ -150,6 +150,22 @@ Screen off/device lock, Activity stop and 60 seconds without input lock the
 session. Manual Lock remains available at any time. Clearing references does
 not guarantee memory erasure; see the [security model](SECURITY.md).
 
+## Selected-account Desktop configuration (not available yet)
+
+The v0.3 design lets you explicitly start receiving on an unlocked Watch,
+connect to Desktop over local Wi-Fi, display a fresh pairing code on Watch and
+enter it on Desktop. Review selected accounts and approve the complete batch on
+Watch. Existing accounts remain; matching accounts are skipped and conflicts
+reject the batch. Neither vault password is transmitted. Enabling receipt-aware
+Watch v2 storage requires reviewing the [activation explanation](transfer/activation-v1.md)
+and giving separate local migration consent.
+
+A dropped connection may leave a saved or unknown result; never infer that a
+cancel or timeout rolled back a save. The protocol uses encrypted receipts and
+STATUS to check actual outcomes. Watch remains usable offline without transfer.
+The [receiver contract](transfer/receiver-states.md) describes this pending flow;
+there is no receiving button or supported whole-vault import/export yet.
+
 ## Storage, updates, and recovery
 
 The vault is stored as `vault.d2fa` in private app storage. A normal update with
