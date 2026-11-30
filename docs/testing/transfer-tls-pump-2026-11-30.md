@@ -10,17 +10,32 @@ See [worker contract and threat boundaries](../transfer/tls-pump-v1.md).
 - Initial focused framing/socket JVM tests passed. The initial full repository
   command `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug --stacktrace`
   passed: 516 cases, zero failures/errors, two optional Desktop-vault bridge skips.
-  This run predates the final distinction between reconnectable frame timeout
-  and final native expiry, and the pre-dispatch cancellation regression.
+  This initial run predates the final timeout/cancellation regressions.
+- Final `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+  :app:assembleDebugAndroidTest -Pd2faTransferNative=false --max-workers=2
+  --stacktrace` passed on the final sources: 518 cases, no failures/errors, two
+  optional Desktop-vault bridge skips. Ordinary APK packaging/offline verification
+  passed after turning native packaging off.
 - `.\gradlew.bat :app:assembleDebugAndroidTest --stacktrace` passed for the
   ordinary native-disabled test APK. This is compilation, not device execution.
+- Native-enabled app and test APK assembly passed for all three configured ABIs
+  using the existing clean pinned BoringSSL checkout and test API disabled:
+  `.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
+  -Pd2faTransferNative=true -Pd2faBoringSSLSource=<clean pinned checkout>
+  --max-workers=2 --stacktrace`. Product identity, three-ABI library/notices,
+  offline permissions and private/non-test exports passed verification. Final
+  native APKs are retained locally under ignored `build/device-artifacts/`.
+  A build process was interrupted around the tool-permission transition; only
+  the successful resumed/final builds are counted.
 - The versioned host harness compiled and ran with the same production Linux
   library and Temurin 17 identified in the
   [native-owner report](transfer-native-channel-2026-11-30.md). It passed 100
   actual JNI handshakes/reconnects, fragmented 35 KiB frame exchange, a real
   loopback SocketChannel/reactor round trip and final fatal tamper rejection.
   This reuses an existing non-test native build; no new upstream or sanitizer
-  result is inferred. Final-source reruns are recorded below when completed.
+  result is inferred.
+  The final-source host JAR was rebuilt and the same actual JNI checks passed
+  again after adding the completed-frame callback used by the session bridge.
 - Both changed workflows parse as YAML. Native host checks include the actual
   pump/reactor sources and are triggered by their changes. Optional Android CI
   now compiles the instrumented tests in both packaging modes. Hosted CI has not
