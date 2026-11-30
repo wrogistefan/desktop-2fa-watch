@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [foreground OFFER preparation sample](transfer-preparation-timing-2026-11-30.md)
+records one real Watch timing without treating it as full receiver acceptance.
+
 The [startup socket checks](transfer-startup-socket-2026-11-30.md) cover numeric
 addressing, mandatory binding, fixed deadlines, exact reads and socket handoff.
 
