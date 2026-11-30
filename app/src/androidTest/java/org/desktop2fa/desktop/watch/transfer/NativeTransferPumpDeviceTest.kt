@@ -81,13 +81,15 @@ class NativeTransferPumpDeviceTest {
                         try { check(api.feed(bob, part) == part.size); active.consumedNetwork(part.size) }
                         finally { part.fill(0) }
                     }
-                    check(api.tlsStep(bob) >= 0)
+                    val serverState = api.tlsStep(bob)
+                    check(serverState >= 0)
                     while (true) {
                         val output = requireNotNull(api.drain(bob, 16384))
                         if (output.isEmpty()) break
                         try { active.receiveNetwork(output); active.advance() } finally { output.fill(0) }
                     }
-                    if (active.authenticated) {
+                    // Client Finished can still be queued when the client is already authenticated.
+                    if (active.authenticated && serverState == 1) {
                         if (!offered) { check(active.offerFrame(payload, cutoff)); offered = true }
                         while (true) {
                             val bytes = requireNotNull(api.read(bob, 16384))
