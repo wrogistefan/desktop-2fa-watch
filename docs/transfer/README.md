@@ -8,6 +8,9 @@ are separate version spaces.
 
 - [Watch plaintext startup codec](preflight-v1.md): strict pre-TLS schemas,
   direction/context checks and exact frame-boundary foundations; no receiver enabled.
+- [Exact startup socket](startup-socket-v1.md): mandatory explicit binder,
+  fixed read/write deadlines, bounded frames and lossless handoff to TLS;
+  Android network selection and receiver entry point remain pending.
 - [Native-channel worker](native-channel-v1.md): context ownership, full-TLS gates,
   stale channel tokens, pending writes and bounded reconnect; socket/UI wiring pending.
 - [TLS framing/socket worker](tls-pump-v1.md): bounded framing, partial I/O,
