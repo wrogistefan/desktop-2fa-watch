@@ -1,5 +1,7 @@
 package org.desktop2fa.desktop.watch.vault
 
+import android.os.Bundle
+import android.os.PowerManager
 import androidx.test.platform.app.InstrumentationRegistry
 import org.desktop2fa.desktop.watch.testing.SyntheticWatchContext
 import org.desktop2fa.desktop.watch.R
@@ -53,9 +55,18 @@ class KeystoreLossDeviceTest {
         val cache = VaultSecurityManager.cache(context, alias)
         val file = File(directory, "vault.d2fa")
         val password = "synthetic key loss password"
+        fun phase(name: String) = InstrumentationRegistry.getInstrumentation().sendStatus(0,
+            Bundle().apply { putString("d2faSyntheticPhase", name) })
+        val wake = app.getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "desktop2fa:synthetic-keystore-check")
+        // Test-only bounded residency; this case does not assess natural ambient/sleep behavior.
+        wake.acquire(180_000)
         try {
+            phase("vault-save-start")
             Vault.create().apply { addEntry("synthetic account", "synthetic service", "MY======") }.saveNew(file, password)
+            phase("vault-save-complete")
             val original = file.readBytes()
+            phase("cache-create-start")
             assertTrue(cache.save(password))
             assertEquals(password, cache.read())
             assertTrue(cache.readResult() is PasswordCacheRead.Available)
@@ -63,11 +74,14 @@ class KeystoreLossDeviceTest {
             // Never touch DEFAULT_MASTER_KEY_ALIAS or any alias not created by this test.
             check(alias.startsWith("synthetic_watch_cache_"))
             keyStore.deleteEntry(alias)
+            phase("synthetic-key-deleted")
             assertNull(cache.read())
             assertSame(PasswordCacheRead.Unavailable, cache.readResult())
             assertFalse(cache.save("synthetic replacement password"))
             assertArrayEquals(original, file.readBytes())
+            phase("manual-unlock-start")
             assertEquals(1, Vault.load(file, password).entries.size)
+            phase("manual-unlock-complete")
             assertArrayEquals(original, file.readBytes())
             assertTrue(cache.clear())
             assertSame(PasswordCacheRead.Missing, cache.readResult())
@@ -75,11 +89,14 @@ class KeystoreLossDeviceTest {
             assertEquals(password, cache.read())
             assertArrayEquals(original, file.readBytes())
         } finally {
-            cache.clear()
-            check(alias.startsWith("synthetic_watch_cache_"))
-            keyStore.deleteEntry(alias)
-            Files.newDirectoryStream(directory.toPath()).use { files -> files.forEach { Files.delete(it) } }
-            Files.delete(directory.toPath())
+            try {
+                phase("owned-fixture-cleanup")
+                cache.clear()
+                check(alias.startsWith("synthetic_watch_cache_"))
+                keyStore.deleteEntry(alias)
+                Files.newDirectoryStream(directory.toPath()).use { files -> files.forEach { Files.delete(it) } }
+                Files.delete(directory.toPath())
+            } finally { if (wake.isHeld) wake.release() }
         }
     }
 }

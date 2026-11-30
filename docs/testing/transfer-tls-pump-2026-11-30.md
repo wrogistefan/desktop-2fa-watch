@@ -48,7 +48,28 @@ channel isolation and final expiry cleanup. Loopback tests separately cover
 actual partial socket I/O, rejected handoff, bounded queues, timeout, selector
 wakeup and joined coroutine cancellation. These are not real crypto tests.
 
-## Prepared device check — NOT RUN
+## Physical pump check — PASS after harness correction
+
+The owner reconnected the authorized SM-L705F (API 36, security patch
+2026-07-05, `armeabi-v7a,armeabi`). Native debug app and test APK installation
+with `adb install -r -t` succeeded without uninstalling or clearing app data.
+Initial battery was 79%, temperature 32.8 C, not charging.
+
+The first invocation failed at the test peer's application read: the client had
+completed its own authentication while its Finished was still queued for the
+server. The harness incorrectly treated client completion as server completion;
+the product library correctly rejected pre-authentication server read. The test
+now independently requires server `tlsStep == 1` before its application I/O.
+No production cryptography, profile check, deadline or authentication gate changed.
+
+The corrected native-enabled instrumented APK compiled and installed. The exact
+test below passed 1/1 in 2.951 s: ten fresh synthetic PAKE/TLS pairs, fragmented
+35 KiB frames and one 256 KiB body, bidirectional verification, stream disposal,
+credential retention and reconnect reservation. Both roles run locally on the
+Watch; this is not paired LAN or Android session/UI bridge acceptance. Raw local
+reports (including the initial failure) are retained under ignored
+`build/validation/`; the corrected test APK is retained as
+`build/device-artifacts/tls-pump-native-androidTest-fixed.apk`.
 
 `NativeTransferPumpDeviceTest` is explicitly opt-in and uses the production JNI
 binding reflectively, keeping ordinary test packaging native-disabled. It runs
@@ -64,7 +85,10 @@ test Watch:
 adb shell am instrument -w -r -e class org.desktop2fa.desktop.watch.transfer.NativeTransferPumpDeviceTest -e d2faNativePump synthetic org.desktop2fa.desktop.watch.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
-The earlier direct-JNI Watch smoke is not a result for the new pump. Actual
-32-bit ARM pump/runtime composition, Wi-Fi/routing/permissions, UI Lock/lifecycle,
+The earlier direct-JNI Watch smoke remains separate evidence. Wi-Fi/routing/permissions, UI Lock/lifecycle,
 paired Desktop and the previously incomplete Keystore/KDF investigation remain
 NOT RUN here. This does not authorize enabling reception of real secrets.
+
+The later isolated key-loss pass and final ADB disconnect are recorded in the
+[physical checkpoint](physical-transfer-pump-2026-11-30.md); they do not establish
+a full Keystore/KDF diagnosis or receiver/lifecycle acceptance.
