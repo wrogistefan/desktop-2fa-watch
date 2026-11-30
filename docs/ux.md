@@ -96,15 +96,17 @@ activity; merely opening an editor does not disable timeout. Resume uses current
 wall time. Physical-watch/OEM IME integration still needs #37 evidence; see the
 [current emulator report](testing/lifecycle-regressions.md).
 
-## Planned selected-account receiver (not implemented)
+## Selected-account receiver contract (not enabled)
 
-The [receiver state proposal](transfer/receiver-states.md) describes a future
-explicit local start, peer verification, bounded account preview, collision
-choices and final **Add N accounts** consent on Watch. It never shows setup keys
-or current codes to identify imports. Lock/expiry/background discards pending
-input; a possibly committed result requires review rather than blind resend.
-E2 receipt and E4 pairing/transport decisions remain gates. These are planned
-labels/states, not current screens or new validation evidence.
+The [v0.3 receiver contract](transfer/receiver-states.md) defines separate local
+storage activation, Wi-Fi peer selection, Watch-displayed code, full native TLS,
+whole-batch added/skipped preview and explicit final approval. There are no
+per-item collision edits or intentional duplicate-copy choices. Setup keys and
+current TOTP codes never identify imports. Keyboard Next/Done does not approve
+migration or a transfer. Lock and the existing 60-second inactivity rule remain
+active; passive network traffic cannot renew them. Receipts persist encrypted
+with the batch, while pending secrets and approval remain memory-only.
+The screens and transport adapter are pending; this is not device UX evidence.
 
 ## Validation status
 

@@ -150,15 +150,20 @@ Screen off/device lock, Activity stop and 60 seconds without input lock the
 session. Manual Lock remains available at any time. Clearing references does
 not guarantee memory erasure; see the [security model](SECURITY.md).
 
-## Planned Desktop configuration (not available yet)
+## Selected-account Desktop configuration (not available yet)
 
-The proposed optional flow would let you start receiving on Watch, verify the
-intended Desktop, review only selected accounts and explicitly approve additions.
-It would keep your existing accounts and would not share either vault password.
-If a connection ended after saving may have started, you would check existing
-accounts before approving another addition. Watch would remain fully usable
-offline on its own. This is a [design proposal](transfer/receiver-states.md),
-not a currently available transfer button or supported import/export workflow.
+The v0.3 design lets you explicitly start receiving on an unlocked Watch,
+connect to Desktop over local Wi-Fi, display a fresh pairing code on Watch and
+enter it on Desktop. Review selected accounts and approve the complete batch on
+Watch. Existing accounts remain; matching accounts are skipped and conflicts
+reject the batch. Neither vault password is transmitted. Enabling receipt-aware
+Watch v2 storage requires a separate explanation and local migration consent.
+
+A dropped connection may leave a saved or unknown result; never infer that a
+cancel or timeout rolled back a save. The protocol uses encrypted receipts and
+STATUS to check actual outcomes. Watch remains usable offline without transfer.
+The [receiver contract](transfer/receiver-states.md) describes this pending flow;
+there is no receiving button or supported whole-vault import/export yet.
 
 ## Storage, updates, and recovery
 

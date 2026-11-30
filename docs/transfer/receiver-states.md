@@ -1,139 +1,101 @@
-# Planned receiver states (#33 / E3)
+# Watch receiver consent and interruption states (#33)
 
-Status: **documentation-only draft for the later transfer thread**, following E1
-and the owner-accepted [E2 manual reconciliation/no durable receipt direction](https://github.com/wrogistefan/desktop-2fa-watch/pull/57).
-On 2026-11-09 the owner deferred communication/transfer to a separate existing
-model. Transport-specific limits below are provisional inputs, not an approved
-wire contract; reconcile them with that model before implementation. The
-[E4 comparison](https://github.com/wrogistefan/desktop-2fa-watch/pull/58) selects
-no transport. No screen, listener, permission or receiving code is implemented.
+Status: implementation contract aligned with the owner-supplied
+[transfer specification v0.3](desktop-2fa-transfer-v0.3.md), wire v1, and the
+[password-only session policy](../session-policy.md). This replaces the earlier
+E3 draft: its provisional certificate pairing, 32-account limits, editable
+collision choices and memory-only receipts are superseded. It adds no receiver,
+network permission, screen or new runtime evidence.
 
-Watch remains a standalone offline authenticator. Desktop configuration is
-optional; no permanent connection/account/phone is required by this proposed
-flow. Existing local setup/unlock/list/manual-add/recovery behavior remains the
-current product. The labels below describe future interactions only.
+## Local entry and activation
 
-## Entry, limits and sensitive state
+Only an explicit local receive action in a manually unlocked, writable main
+session may start receiving. Read-only recovery, storage errors and the locked
+app cannot receive accounts or be unlocked by a peer. Ordinary standalone use
+continues without enabling transfer.
 
-Receiving starts only through an explicit local **Receive accounts** action from
-a writable, manually unlocked session. Read-only recovery/storage-error states
-cannot receive. A locked/default app has no pending-secret listener or notification
-queue; an attempted offer gets no route or a bounded generic unavailable result.
-It must not open a keyboard, authenticate, save, or restore an old offer remotely.
-If needed, the user unlocks locally first; no remote vault-password request exists.
+A v1 user must first review and explicitly confirm the separate
+[v2 activation contract](activation-v1.md): older readers reject the rewritten
+main vault, the encrypted no-backup v1 safety copy needs its original password,
+and it does not contain later additions. Declining keeps ordinary v1 operation.
+Unlock, migration completion and incoming messages do not start receiving or
+approve an OFFER. A v2 session still needs explicit local receive consent.
 
-Pending package/preview/approval exists only in the foreground receiver owner's
-memory. Never put keys, labels/package data, passwords, codes or private digests
-in saved state, Intents/navigation arguments, notifications, clipboard, logs,
-crash attachments or a plaintext file. Process recreation starts closed. The
-existing non-secret B4 storage-review notice is not a persisted pending package.
+## State and event contract
 
-Proposed independent bounds (the earliest deadline always wins):
-
-| Phase/resource | Ceiling |
+| State | Visible interaction and transition |
 | --- | --- |
-| Entire explicitly opened receiver/key lifetime | 5 minutes from local start, monotonic; no passive renewal |
-| Discovery | 30 seconds, at most 8 bounded non-secret results |
-| Peer verification/pairing | 120 seconds within the total lifetime |
-| Connect / authenticated package read | 10 seconds / 15 seconds |
-| Public certificate preflight | At most two 8 KiB messages; no account body; strict framing/types |
-| Other control/ack message | At most 2 KiB; no compression; at most one pending operation |
-| Failed authentication/preflight | At most 3 attempts per opened receiver, then close; no background restart |
-| Validated package awaiting consent | At most 120 seconds, within total lifetime |
-| Package | E1's 64 KiB, 32-account and decoded string limits |
-| ACK-only result screen | Up to 30 seconds, within total/session/receipt deadlines |
-| Receipts | E2's at most 8, 5 minutes after completion, cleared when session closes |
+| CLOSED / LOCKED | Ordinary app. No listener, pending-secret queue or persistent pairing. Manual unlock and explicit local start are required. |
+| ACTIVATION_REVIEW | Explain the v2/safety-copy/older-reader consequences. Confirm the exact reviewed baseline or decline; stale data requires new review. |
+| WIFI / PEER_SELECTION | Acquire explicit Wi-Fi routing; discover Desktop or explicitly enter its IPv4:port. Addresses, names and TXT records are untrusted. No phone/LTE/default-route fallback. |
+| PAIRING | Watch initiates START and checks CHALLENGE context/profile. Display a fresh eight-digit code only after CHALLENGE and send PAKE_A. Enter that code on Desktop; no account data before full profile-checked TLS. |
+| AUTHENTICATED | Send HELLO and require matching READY with exact v1 limits. A replacement authenticated connection must handle STATUS before identical OFFER retry. |
+| VALIDATING | Validate one complete OFFER and plan against current authenticated storage. Reject the entire batch on any invalid item/conflict; no actionable prefix. |
+| REVIEW | Show full plain-text names and TOTP parameters plus added/skipped counts. Explicitly approve the whole immutable candidate or cancel; no item edits, rename or intentional duplicate-copy choice. |
+| COMMITTING | Serialize acceptance and the save boundary. One transaction saves additions and encrypted receipt. Lock remains available and hides data immediately; cancellation after the boundary cannot roll back. |
+| RESULT | Only a verified retained receipt or confirmed save produces RESULT. Show actual added/skipped counts; REVIEW and socket closure never mean saved. |
+| DISCONNECTED | Drop pending approval/candidate. Retained authenticated credentials permit bounded fresh-TLS reconnect, then fresh STATUS; any new OFFER review needs fresh local approval. |
+| STORAGE_REVIEW | Preserve actual saved/uncertain outcome and existing recovery route. Do not reset, infer rollback or offer a blind retry after a storage error. |
+| CANCELLED / EXPIRED | Clear pending plaintext, code and credential ownership; close transport. Another attempt needs a fresh local action/session as specified. |
 
-TLS handshake/provider allocation, certificate-chain and pre-authentication rate
-bounds must also be fixed and demonstrated by E4 before implementation. The app
-body/control limits are not a claim that a TLS provider is already bounded.
-The proposed phase budgets are ceilings, not physical-watch measurements;
-#30/#37 must validate the UX without reducing v1 KDF protection.
+The [protocol machine](protocol-state-v1.md) and
+[session owner](session-owner-v1.md) are implemented foundations; the socket,
+native orchestration, platform callbacks and end-user screens are still pending.
+They must not restore a closed session through late callbacks.
 
-C2/C3/C4 always apply: explicit Lock, screen off/device authentication lock,
-Activity stop and 60 seconds without qualifying input invalidate the receiver
-and pending approval. User touch/rotary/editing/navigation may renew C4 inactivity;
-network frames, handshakes, code ticks, passive focus and storage completion may
-not. An IME overlay/pause alone preserves an unexpired owner, but cannot suspend
-these bounds. True background/device lock wins over editing.
+## Bounds and authority
 
-## State/event table
-
-| State | Visible interaction and allowed work | Event → next state/invariant |
-| --- | --- | --- |
-| CLOSED / LOCKED | Ordinary local app; no receiver/pending plaintext | Explicit local unlock/start only; incoming offers cannot reopen it |
-| LOCAL_UNLOCK | Existing manual password UI, including native IME; no incoming package | Success + explicit start → PEER_SELECTION; Cancel/Lock/expiry → CLOSED |
-| PEER_SELECTION | Bounded discovery/picker or approved E4 local path; names untrusted | Select one → PAIR_VERIFY; denial/error/timeout/Cancel → CLOSED |
-| PAIR_VERIFY | Verify both intended peers locally using approved E4 procedure; no TOTP body yet | Both authenticated/bound → RECEIVE_VALIDATE; mismatch/interruption/expiry → discard/close |
-| RECEIVE_VALIDATE | One bounded package; full E1/shared validation before actionable preview | Valid + writable owner → PREVIEW; any invalid/unsupported item → fixed error/discard |
-| PREVIEW | Count/list/details, all E2 collision choices; keys/codes never displayed | Resolve choices → APPROVAL_READY; Cancel/expiry/Lock → discard/close |
-| APPROVAL_READY | Exact selected indices/baseline/peer/package bound; **Add N accounts** or explicit skip-all | Local final tap → COMMITTING or NO_CHANGES; any change invalidates approval/re-preview |
-| COMMITTING | One B5 candidate/writer; progress and always-available Lock; no parallel manual/receiver mutation | B4 clean verified commit → RESULT; non-clean → STORAGE_REVIEW; invalidation stays closed regardless of late result |
-| RESULT / ACK_ONLY | **Saved N accounts**, bounded best-effort acknowledgement/cached replay | Done/deadline → CLOSED; lost ACK while same receipt survives → return same outcome, no new write |
-| NO_CHANGES | **No accounts added**, explicit skipped count; no empty write | Bound acknowledgement/Done → CLOSED; never claim a committed addition |
-| STORAGE_REVIEW | Actual known saved/unverified/uncertain guidance; ordinary local storage review | No receiver restart or blind resend; manual unlock/reconciliation after inspection |
-| CANCELLED / EXPIRED | Generic closed status; transient data/keys/receipts dropped | Fresh local start only; an already-started writer can still finish under B4 |
-
-Do not acknowledge a successful import merely because a socket closed, a timeout
-elapsed, cancellation was requested or a save returned without inspecting B4.
-COMMITTED_WITH_RECOVERY_ARTIFACTS is saved/review-required; failed verification
-does not turn a known commit into a retryable failure. UNCERTAIN needs review.
-If the original owner remains valid, a bounded terminal status may be sent before
-closing for review. If Lock/invalidation wins, no acknowledgement or receipt
-restoration is promised; local B4 guidance remains authoritative.
-
-All asynchronous network/validation/storage publication must check C3 ownership
-and C4 deadlines on the UI boundary without treating callbacks as user input.
-A late read, error, preview or ACK cannot restore plaintext or unlock a session.
-Queued invalidated work does not start; already-started synchronous writes finish
-their existing protocol. Do not cancel a mutex/writer and assume rollback.
-
-## Small round-screen interaction
-
-Show one clear heading, peer-verification status and **N selected / M to add**.
-A scrollable compact list opens per-item full-label/parameter details. Null and
-empty labels have explicit distinct descriptions; formatting/bidirectional
-characters and clipped/confusable labels must have an unambiguous visible details
-view. Secret keys and current codes are never preview identifiers. All unresolved
-collision/unnamed/intentional-duplicate choices must be visited and resolved;
-do not imply the UI can prove the user read or understood every value.
-
-Use E2's Add/Skip/intentional extra-copy choices. No existing-record edit/remove,
-automatic rename, forced non-null name or implicit first-row choice. A stale
-baseline clears consent and requires a refreshed authenticated preview. Final
-**Add N accounts** is separate from scrolling/navigation and keyboard Next/Done;
-IME submission can only complete the local password field, not approve transfer.
-
-Lock/Cancel remain reachable with large touch targets and accessible labels.
-Focus/IME loss alone pauses displayed codes; progress feedback does not extend
-inactivity or acquire a wake lock. A result remains briefly ACK-only until Done
-or its deadline, so a dropped ACK can be retried without another write. Starting
-another proposal requires a fresh local action and consent, never a push queue.
-
-After receipt/session/process loss, show **Delivery needs checking** and require
-E2 reconciliation: manually unlock, inspect all matches, keep existing/no addition
-or explicitly approve a new proposal. Never display an automatic **Try again**
-that can duplicate a possibly committed account. Matching data is not proof of
-that operation's history, especially with historical duplicates.
-
-## Synthetic state traces and later evidence
-
-| Trace | Expected result |
+| Boundary | Required v0.3 behavior |
 | --- | --- |
-| Offer while locked, screen off or app stopped | No pending secret/body/notification; no auto-unlock |
-| Password IME opens, edits, Next/Done returns | Preserve unexpired password draft; no receipt/package/approval restored or auto-accepted |
-| Valid two-item package, explicit Add both | One complete candidate/commit and actual B4 result |
-| Bad second item or 33 items/oversize body | Whole rejection, no actionable prefix or write |
-| Cancel preview / idle 60s / absolute deadline | Drop proposal and approval; local vault unchanged |
-| Destination changes after preview | B5 stale rejection; new authenticated preview/consent |
-| Lock/background during read or before queued commit | Stay closed; no late plaintext/approval publication |
-| Lock/process death after publication | Preserve possible/known committed accounts; require review, never infer rollback |
-| ACK lost with live receipt / after receipt loss | Cached result without write / explicit reconciliation |
-| Non-clean commit/recovery-only storage | Saved/unknown review wording; no receiver writes until safe writable session returns |
+| Pre-TLS / application frame | 2048 / 262144 bytes; exact length-prefixed reads must preserve following TLS bytes. |
+| Batch | 1–50 accounts; exact mandatory fields, canonical encodings and supported TOTP parameters. |
+| Pairing | Fresh single-use eight-ASCII-digit code; three minutes from display on Watch monotonic time; at most three PAKE attempts per receive-screen opening. No automatic PAKE retry. |
+| Session | Original START plus 15 minutes at Watch, bounded also by Desktop expiry. Reconnect never resets it. |
+| Review | At most five minutes, within the session and existing local lock policy. |
+| I/O | START/CHALLENGE/PAKE_A: five seconds each. Remaining PAKE/TLS after Desktop code submission: 15 seconds within code expiry. Complete application frame: 15 seconds outside REVIEW, 30 seconds in REVIEW. |
+| Heartbeat | PING/PONG every ten seconds during review; passive packets never extend local inactivity, code/review expiry or session lifetime. |
+| Reconnect | Only after full authentication, at most two attempts two seconds apart, one native/socket owner at a time, fresh full TLS with retained RAM-only imported credential. |
+| Receipts | Latest 128 encrypted receipts, committed atomically with additions, retained across restart in Watch v2. No separate plaintext journal. |
 
-Later implementation must add protocol/unit and instrumented emulator/physical
-Watch traces for every boundary, including native Samsung fullscreen IME,
-permission denial/revocation, true background/ambient, process loss and real
-low-resource KDF/commit latency. Existing #26/#36 tests support the current local
-policy only, not an unimplemented receiver. Verification here is documentation,
-scenario/source/relative-link and whitespace review; no runtime tests claimed.
+Existing Lock, screen-off/device-lock, Activity-stop and 60-second inactivity
+rules always win. Focus loss/IME alone preserves an unexpired draft, but hides
+codes as required by the existing policy. Network callbacks enter through
+`networkAction`; local approval/cancel uses `userAction`. A five-minute review
+ceiling is not an exemption from the 60-second local inactivity lock.
+
+## Small-screen consent and uncertain outcomes
+
+Make full labels/parameters accessible on the round display, render names as
+plain text and avoid clipped/confusable labels becoming the only identifier.
+Never display setup keys or current TOTP codes as preview identifiers. Pairing
+code display is a separate authentication surface protected from capture/logging.
+Final approval must be distinct from scrolling, keyboard Next/Done and migration.
+
+Matching decoded secret and parameters is skipped even if names differ; never
+rename the existing account. Parameter/name conflicts and incoming duplicates
+reject the entire batch. If every account is skipped, still require approval and
+save its receipt with an empty added list. See
+[offer planning](offer-validation-v1.md) and [commit boundary](commit-boundary-v1.md).
+
+CANCEL before saving returns CANCELLED; after the serialized save boundary it
+returns TOO_LATE followed by RESULT if saving succeeds. Lock hides plaintext but
+cannot undo a started writer. Lost responses leave an unknown delivery outcome.
+UNKNOWN means no receipt is retained, not proof that nothing was ever saved.
+After fresh authentication, STATUS reads actual encrypted storage; retry retains
+identical OFFER bytes and digest, and requires renewed approval if not committed.
+No pending accounts, pairing credentials, passwords or approval may be persisted
+in SavedState, Intents, preferences, notifications or logs.
+
+## Verification and remaining gates
+
+Review traces must cover locked entry, refused/stale migration, incorrect code,
+wrong context, malformed frames, all-duplicate receipt, conflict rejection,
+changed baseline, approval/Lock races, dropped RESULT, STATUS after restart,
+CANCEL before/after publication, IME, natural ambient and device lock. Transport
+teardown must acknowledge the process-wide lease only after resources close.
+
+This change was checked against v0.3 and current source/state documentation,
+relative links and whitespace. It contains no runtime changes or new device test
+claims. The [2026-11-30 report](../testing/transfer-native-lifecycle-2026-11-30.md)
+records actual native passes and incomplete physical Keystore/KDF evidence.
+Final receiver/paired/network/security-composition gates remain open under #13.

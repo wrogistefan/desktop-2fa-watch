@@ -57,9 +57,9 @@ there is no new password-reset or cached-password recovery mechanism.
 
 ## Sessions and locking
 
-The planned [receiver state model](transfer/receiver-states.md) requires bounded
+The v0.3-aligned [receiver state contract](transfer/receiver-states.md) requires bounded
 foreground-only pending data, explicit local consent and the same generation/
-deadline checks before every asynchronous publication. It is not implemented;
+deadline checks before every asynchronous publication. The receiver is not enabled;
 current local session checks are not receiver/protocol evidence. No pending
 secrets may be restored from saved state, Intents, notifications or logs.
 
