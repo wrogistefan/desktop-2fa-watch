@@ -21,6 +21,12 @@ independent security audit. Report vulnerabilities through [Security Policy](../
 
 ## Assets and trust boundary
 
+The [v0.3 transfer threat model](transfer/threat-model.md) separates selected
+SPAKE2/importer/TLS peer authentication from vault encryption and records the
+remaining integration/device/composition gates. It supersedes the old transport
+comparison. No listener, permission or secret transmission is enabled by this
+documentation; implemented foundations are not complete receiver acceptance.
+
 The assets are TOTP secrets, the vault password, derived keys, and generated
 codes. The encrypted file lives in Android's private app storage. The model
 assumes a trustworthy watch OS, app build, cryptographic providers, and device
@@ -57,6 +63,12 @@ there is no new password-reset or cached-password recovery mechanism.
 
 ## Sessions and locking
 
+The v0.3-aligned [receiver state contract](transfer/receiver-states.md) requires bounded
+foreground-only pending data, explicit local consent and the same generation/
+deadline checks before every asynchronous publication. The receiver is not enabled;
+current local session checks are not receiver/protocol evidence. No pending
+secrets may be restored from saved state, Intents, notifications or logs.
+
 `VaultSession` belongs to the composition and serializes its actions on the UI
 scope. Lock replaces its generation token before hiding codes, detaching the
 vault and clearing password/draft/recovery references. The same cleanup happens
@@ -77,7 +89,7 @@ notice hands a disposed owner's outcome to a new Activity and survives further
 Activity recreation until explicit storage Retry acknowledges it. Notice identity
 prevents an old callback from clearing a newer outcome. This completion notice
 is memory-only; whole-process death loses it. It is separate from v2 encrypted
-transfer receipts. There is still no receiver producing those receipts, so
+transfer receipts. No receiver producing those receipts has been implemented, so
 inspect committed accounts after a restart before manually retrying. Recreated processes never recover an active
 session from saved state or cached credentials.
 
