@@ -8,6 +8,8 @@ are separate version spaces.
 
 - [Watch plaintext startup codec](preflight-v1.md): strict pre-TLS schemas,
   direction/context checks and exact frame-boundary foundations; no receiver enabled.
+- [Native-channel worker](native-channel-v1.md): context ownership, full-TLS gates,
+  stale channel tokens, pending writes and bounded reconnect; socket/UI wiring pending.
 
 The [2026-11-30 native lifecycle checkpoint](../testing/transfer-native-lifecycle-2026-11-30.md)
 records the close_notify/pending-write/product-binding corrections and the

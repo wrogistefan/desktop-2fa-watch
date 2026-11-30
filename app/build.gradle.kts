@@ -47,6 +47,7 @@ android {
         externalNativeBuild.cmake { path = rootProject.file("native/transfer/CMakeLists.txt"); version = "3.22.1" }
         sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/transfer-native-notices").get().asFile)
         sourceSets["main"].kotlin.srcDir(rootProject.file("native/transfer/kotlin"))
+        sourceSets["main"].kotlin.srcDir(file("src/transferNative/kotlin"))
     }
     buildTypes {
         release {

@@ -2,9 +2,9 @@ name: Native transfer PoC
 on:
   push:
     branches: ["feature/*", "main"]
-    paths: ["native/**", ".github/workflows/native-transfer.yml"]
+    paths: ["native/**", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferPreflight.kt", "app/src/main/java/org/desktop2fa/desktop/watch/common/StrictJsonText.kt", "app/src/transferNative/**", ".github/workflows/native-transfer.yml"]
   pull_request:
-    paths: ["native/**", ".github/workflows/native-transfer.yml"]
+    paths: ["native/**", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferPreflight.kt", "app/src/main/java/org/desktop2fa/desktop/watch/common/StrictJsonText.kt", "app/src/transferNative/**", ".github/workflows/native-transfer.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -74,6 +74,7 @@ jobs:
           ulimit -c 0
           python -m pip install -r native/poc/requirements.txt
           ./gradlew -p native/poc/kotlin jar --stacktrace
+          ./gradlew -p native/poc/owner jar --stacktrace
           cmake -S native/transfer -B build/interop -G Ninja \
             -DD2FA_BORINGSSL_SOURCE="$PWD/build/boringssl-source" \
             -DD2FA_TEST_API=ON -DD2FA_JNI=ON -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
@@ -93,6 +94,7 @@ jobs:
           cmake -S native/transfer -B build/interop -DD2FA_TEST_API=OFF
           cmake --build build/interop --target d2fa_transfer --parallel 2
           python native/poc/verify_exports.py build/interop/libd2fa_transfer.so
+          java "-Djava.library.path=$PWD/build/interop" -jar native/poc/owner/build/libs/d2fa-watch-native-owner-poc.jar
   desktop-platforms:
     strategy:
       fail-fast: false
@@ -132,6 +134,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./gradlew.bat -p native/poc/kotlin jar --stacktrace
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./gradlew.bat -p native/poc/owner jar --stacktrace
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake -S native/transfer -B build/platform -G "Visual Studio 17 2022" -A x64 -DD2FA_BORINGSSL_SOURCE="$PWD/build/boringssl-source" -DD2FA_TEST_API=ON -DD2FA_JNI=ON -DBUILD_TESTING=OFF
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build build/platform --config Release --target d2fa_core_test --parallel 2
@@ -152,6 +156,9 @@ jobs:
           cmake --build build/platform --config Release --target d2fa_transfer --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python native/poc/verify_exports.py build/platform/Release/d2fa_transfer.dll
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $ownerNativePath=(Resolve-Path build/platform/Release).Path
+          java "-Djava.library.path=$ownerNativePath" -jar native/poc/owner/build/libs/d2fa-watch-native-owner-poc.jar
           exit $LASTEXITCODE
       - name: Build macOS host JNI/CFFI peer
         if: runner.os == 'macOS'
@@ -160,6 +167,7 @@ jobs:
           set -euo pipefail
           python -m pip install -r native/poc/requirements.txt
           ./gradlew -p native/poc/kotlin jar --stacktrace
+          ./gradlew -p native/poc/owner jar --stacktrace
           cmake -S native/transfer -B build/platform -G Ninja \
             -DD2FA_BORINGSSL_SOURCE="$PWD/build/boringssl-source" \
             -DD2FA_TEST_API=ON -DD2FA_JNI=ON -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
@@ -176,6 +184,7 @@ jobs:
           cmake -S native/transfer -B build/platform -DD2FA_TEST_API=OFF
           cmake --build build/platform --target d2fa_transfer --parallel 2
           python native/poc/verify_exports.py build/platform/libd2fa_transfer.dylib
+          java "-Djava.library.path=$PWD/build/platform" -jar native/poc/owner/build/libs/d2fa-watch-native-owner-poc.jar
 
       - name: Stage platform-specific developer binary and license notices
         shell: bash

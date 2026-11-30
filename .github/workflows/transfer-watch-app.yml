@@ -2,9 +2,9 @@ name: Optional Watch native core
 on:
   push:
     branches: ["feature/*", "main"]
-    paths: ["native/**", "app/build.gradle.kts", "app/transfer-native-rules.pro", "app/src/main/AndroidManifest.xml", ".github/workflows/transfer-watch-app.yml"]
+    paths: ["native/**", "app/build.gradle.kts", "app/transfer-native-rules.pro", "app/src/main/AndroidManifest.xml", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/transferNative/**", ".github/workflows/transfer-watch-app.yml"]
   pull_request:
-    paths: ["native/**", "app/build.gradle.kts", "app/transfer-native-rules.pro", "app/src/main/AndroidManifest.xml", ".github/workflows/transfer-watch-app.yml"]
+    paths: ["native/**", "app/build.gradle.kts", "app/transfer-native-rules.pro", "app/src/main/AndroidManifest.xml", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/transferNative/**", ".github/workflows/transfer-watch-app.yml"]
   workflow_dispatch:
 permissions:
   contents: read

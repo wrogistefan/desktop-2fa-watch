@@ -1,5 +1,10 @@
 # Isolated transfer profile experiment
 
+The [synthetic Watch-owner host harness](poc/owner/README.md) exercises the actual
+app worker/codec/JNI port with a non-test native library, fresh full TLS and public
+markers. It is separate from the original full-key comparison peer below and
+does not ship in the app or establish Wear OS/network/paired acceptance.
+
 This is developer-only proof-of-concept code for
 [specification v0.3](../docs/transfer/desktop-2fa-transfer-v0.3.md), not a receiver
 or a released transport. It is independent of the Android application and its

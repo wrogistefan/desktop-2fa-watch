@@ -9,6 +9,12 @@ and native-disabled. The [native lifecycle report](testing/transfer-native-lifec
 records compatibility, threat analysis, Desktop adapter follow-up and actual
 verification limits; the receiver is not enabled by this change.
 
+The internal [native-channel worker](transfer/native-channel-v1.md) owns one
+credential with fixed deadlines, stale-channel isolation, bounded write copies
+and observable cleanup failures. Its real JNI port is compiled only with the
+optional native flag. It does not replace UI/session Lock guards, the receive
+lease, Wi-Fi routing or local consent; no app entry point invokes it yet.
+
 The [accepted Watch v2 design](transfer/vault-v2-proposal.md) defines the
 transfer-receipt format, header AAD, explicit opt-in migration, retained encrypted
 v1 safety copy and read-only recovery. The v2 codec/receipt validation is now
