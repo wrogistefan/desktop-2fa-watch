@@ -21,6 +21,12 @@ independent security audit. Report vulnerabilities through [Security Policy](../
 
 ## Assets and trust boundary
 
+The [v0.3 transfer threat model](transfer/threat-model.md) separates selected
+SPAKE2/importer/TLS peer authentication from vault encryption and records the
+remaining integration/device/composition gates. It supersedes the old transport
+comparison. No listener, permission or secret transmission is enabled by this
+documentation; implemented foundations are not complete receiver acceptance.
+
 The assets are TOTP secrets, the vault password, derived keys, and generated
 codes. The encrypted file lives in Android's private app storage. The model
 assumes a trustworthy watch OS, app build, cryptographic providers, and device
