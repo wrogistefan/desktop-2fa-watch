@@ -1,151 +1,107 @@
-# Transfer threats and local transport options (#34 / E4)
+# Selected-account transfer threat model (#34)
 
-Status: **deferred to the owner's separate communication/transfer design thread**
-(owner clarification, 2026-11-09). The owner already has a model in another
-document. Wi-Fi/TLS below is an unapproved comparison proposal, not the selected
-transport; do not implement it or request that choice to finish local foundations.
-No network permission, dependency, service, socket, pairing or receiver is added.
-The complete authentication profile and physical/protocol evidence remain gates
-before a separately authorized implementation. This is not a security audit.
+Status: aligned with the owner-supplied
+[specification v0.3](desktop-2fa-transfer-v0.3.md), wire v1 and the implemented
+foundations. This replaces the old E4 transport comparison: Wi-Fi, Watch-client
+roles, the BoringSSL SPAKE2/importer/TLS profile and durable receipts are selected
+by v0.3. Certificate fingerprint pairing, BLE and memory-only receipts are not
+alternative implementation instructions. This documentation is not an audit,
+receiver implementation or release acceptance.
 
-## Assets, parties and boundaries
+## Assets, actors and boundaries
 
-Protect selected TOTP keys/parameters/labels, both vault passwords, local vault
-data, pairing private keys and package/approval state. Watch and Desktop are
-independent offline applications. Only selected additions cross an explicitly
-opened, mutually authenticated encrypted session; neither whole vault nor its
-password is sent. Storage AES-GCM/Argon2id and old Keystore preferences do not
-authenticate a remote endpoint.
+Protect selected TOTP secrets/parameters/labels, vault passwords, active plaintext,
+code/PAKE/imported credentials, consent identity and encrypted receipt integrity.
+Watch and Desktop remain independent offline applications. Only selected account
+additions cross an explicitly opened authenticated session; neither password nor
+whole vault is transferred. Storage AES-GCM/Argon2id does not authenticate peers.
 
-Assume an untrusted network, discovery records and advertised names, including
-an active nearby MITM, wrong devices, replay, reordered/duplicated delivery and
-connection interruption. Do not trust proximity, a Bluetooth bond, a LAN address,
-an account name or a successful unauthenticated socket as application identity.
-Both humans must be able to verify the intended peer and approve locally.
+The network, discovery names/TXT, IP addresses and unauthenticated startup are
+untrusted. Consider passive observation, an active nearby attacker, wrong peers,
+malformed input, online guesses, replay/mixing, disconnection and resource denial.
+The model assumes the user controls both application screens and trusts the OS,
+installed apps, providers and consent UI. A known pairing code permits participation;
+proximity and device names do not establish identity. No persistent device trust
+or hardware-backed-key availability is assumed.
 
-Trusted boundaries are the installed applications/OS/providers, honest local
-consent UI and the chosen authenticated key-binding procedure. A rooted or
-compromised device/app, malicious keyboard/accessibility tooling, observation,
-coerced approval and all JVM memory copies are not solved. Packet confidentiality
-does not make displayed account names/keys safe from an observer. No hardware-
-backed key guarantee, audit or certification is implied.
+A compromised/rooted OS, malicious peer/keyboard/accessibility tooling, screen
+observation, coerced approval and every runtime memory copy remain outside those
+assumptions. Eight decimal digits do not provide 128-bit entropy. PAKE limits
+active guessing; it does not prevent interference or prove the combined protocol
+independently audited or constant-time.
 
-## Feasible transports and actual constraints
+## Selected transport and authentication
 
-| Option | Phone/cloud/account | Platform and usability cost | Assessment |
-| --- | --- | --- | --- |
-| Direct local Wi-Fi/LAN + TLS 1.3 | No product phone/cloud/account required | Same reachable local network, watch Wi-Fi availability, firewall/picker permissions and explicit network binding; TLS exists in Python/Android stacks | Recommended first candidate, subject to owner approval and actual device tests |
-| Direct BLE/GATT | Can avoid phone/cloud/router | Watch advertising/GATT capability plus separate Desktop OS backends, fragmentation/reassembly, reconnect and authenticated protocol/library work; a BLE link alone is insufficient authentication | Feasible research alternative, not a ready interchangeable drop-in |
-| Wear Data Layer | Paired Android device/Google Play services; may route through Google infrastructure | Not a direct Desktop API; a phone companion/bridge would be additional product scope | Does not meet the proposed direct, phone/cloud-independent first profile |
-| Developer ADB/file transfer | Developer tools/debug trust | Broad debugging capability; no current safe product receiver/consent flow | Test/development mechanism only, not the first user transport |
-| Whole encrypted vault file | Depends on a separate delivery workflow | Different replacement/export/recovery model, sharing more than selected accounts | Remains separate #10, not this additive path |
+Watch acquires an explicit Wi-Fi Network and initiates IPv4 TCP to Desktop's
+explicitly selected LAN listener. Desktop can use Ethernet. DNS-SD advertises only
+v/sid/auth; discovery and manual IPv4:port selection remain untrusted. No silent
+phone, LTE, default-route, cloud, BLE or ADB fallback is permitted. Platform-specific
+Wi-Fi/NSD/LAN permission support and denial/revocation remain device/API gates;
+minSdk 30 and targetSdk 37 do not prove every required API/permission path works.
+Manual addressing is an explicit mode, not a weaker authentication profile.
 
-Primary platform evidence reviewed 2026-11-09:
+Watch is SPAKE2 Alice/TLS client; Desktop is Bob/TLS server. Use the same reviewed
+shared native source and pinned BoringSSL revision on both ends. The selected
+`D2FA-SPAKE2-BSSL1` profile uses the original SPAKE2 API and exact role/sid/wid
+contexts; it is not an RFC 9382 conformance claim or a Kotlin/Python PAKE port.
+The full 64-byte output feeds the RFC 9258 external PSK importer with the exact
+profile context and message ordering. The eight-digit code is never an importer
+key or a vault password. No Android system/private BoringSSL or generic TLS
+provider substitution is allowed.
 
-- [Wear standalone networking](https://developer.android.com/training/wearables/data/network-communication)
-  supports direct network access; default traffic may use a phone proxy. A future
-  LAN-only profile must explicitly obtain/bind its own Wi-Fi connection and fail
-  closed rather than silently use phone/LTE/cloud routing.
-- [Wear Data Layer overview](https://developer.android.com/training/wearables/data/overview)
-  describes paired Android/Wear communication and possible intermediary routing.
-  The existing dependency in this project is not evidence of a direct Desktop path.
-- [Android local-network protection](https://developer.android.com/privacy-and-security/local-network-permission)
-  affects target SDK 37: a system-mediated NSD picker may scope connections;
-  otherwise applicable local access requires permission. Prefer the least-scope
-  picker route if supported on actual Wear hardware; do not silently add broad
-  permission/fallback. Denial/revocation must leave standalone use intact.
-- [Python ssl](https://docs.python.org/3.13/library/ssl.html) and
-  [Android SSLContext](https://developer.android.com/reference/javax/net/ssl/SSLContext)
-  provide established TLS APIs; actual packaged OpenSSL/provider capabilities,
-  certificate validation and supported device builds still need verification.
-- [Bleak's backends](https://bleak.readthedocs.io/en/latest/backends/index.html)
-  are OS-specific, and [Android advertising capability](https://developer.android.com/reference/android/bluetooth/BluetoothAdapter#isMultipleAdvertisementSupported())
-  must be checked. This establishes candidate APIs, not a validated end-to-end
-  authenticated Desktop↔Watch BLE solution.
+Only full TLS Finished and profile checks authorize account I/O. Require TLS 1.3,
+exact ALPN, the specified AEAD suites and P-256 ECDHE. Each TLS context has only
+its imported PSK; no certificates/fallback, 0-RTT, tickets or TLS session reuse.
+A successful PAKE return or plaintext RESUME_OK does not authenticate a peer.
+The [unchanged specification](desktop-2fa-transfer-v0.3.md) defines exact bytes,
+framing and complete acceptance criteria; prose here never overrides it.
 
-These are engineering inferences from the documented APIs, not successful
-transport, discovery, battery, permission or packaged-Desktop tests. In particular,
-the system picker UX on the supported Wear versions is an explicit feasibility gate.
+## Threat, control and evidence obligations
 
-## Recommended security requirements, not an implemented handshake
-
-Use established TLS 1.3 and its certificate/key validation for the LAN candidate,
-with application-level operation/consent checks. Do not design encryption from
-AES-GCM at rest, send vault passwords, accept arbitrary certificates, or weaken
-TLS to make discovery convenient. No secret data before full authenticated
-handshake and verified binding to the physically intended peer on both ends.
-
-The [TLS 1.3 standard](https://www.rfc-editor.org/rfc/rfc8446.html) supplies channel
-cryptography, not human peer selection or application exactly-once delivery.
-Disable early/0-RTT writes and unreviewed session resumption in the first profile;
-transport replay protection cannot replace E2's operation/commit rules.
-
-Candidate pairing profile for later review: per-session credentials, explicit
-physical verification of both peers' **full** certificate/public-key fingerprints,
-then narrow certificate trust for the actual mutually authenticated channel.
-Untrusted discovery/certificate metadata may be exchanged only within separately
-bounded non-secret preflight messages. Never treat that exchange or a device name
-as authentication. If using QR, it contains pairing material only, never TOTP data;
-Desktop camera availability and Watch's lack of an assumed camera must be considered.
-No home-made shortened comparison code, trust-all fallback or automatic TOFU.
-
-The concrete certificate provisioning, fingerprint-binding procedure, connection
-roles, safe discovery/picker path and matching library/provider configuration are
-**security-critical unresolved gates**, not implementation instructions. The
-full-fingerprint profile is robust in principle but may be awkward on a round
-watch; alternatives need an established reviewed protocol/library, not an ad hoc
-6-digit hash. Validate usability and both-direction MITM resistance before approval.
-
-Pairing/session keys must expire with the foreground receiver/absolute monotonic
-lifetime and be discarded on Lock, screen off/background, cancellation or process
-loss. Do not reuse the old Remember key or add persistent trusted peers by default.
-If future non-exportable ephemeral Keystore aliases are chosen, namespace ownership,
-startup cleanup, invalidation/loss and backup behavior need explicit tests; missing
-keys never authorize resetting a vault. JVM strings/keys cannot all be proved erased.
-
-## Threat/control/test matrix
-
-| Threat/event | Required control and later evidence |
+| Threat/event | Required control and evidence |
 | --- | --- |
-| Wrong peer, substituted discovery name/address | Independently verified key binding on both devices; fail authentication without opening a preview or sending secrets |
-| Active MITM during discovery/certificate exchange | OOB full-key verification + narrow authenticated TLS; replace either side's key in protocol tests and require rejection |
-| Passive LAN/BLE interception | Established authenticated encryption; capture only public synthetic test sessions in later tests |
-| Replay, changed same-ID payload or ACK loss | E1 identity/bytes + E2 bounded receipts/reconciliation; no automatic append or rollback inference |
-| Locked receiver or revoked network permission | No pending secret delivery; local unlock/explicit receiver start, bounded unavailable result, standalone use retained |
-| Malformed/huge/decompressed input or connection flood | No compression; E1 64 KiB/32-item/field limits and separately bounded handshake/control messages, one pending operation, timeout/rate limits |
-| Approval substitution or changed destination | Bind consent to peer/session/package/selection/baseline, B5 stale check and new preview after any change |
-| Late completion after Lock/background/process loss | C3/C4 invalidation wins; B4 actual outcome remains reviewable, no reopened receiver/session |
-| Commit error or crash around publication | B4 result and E2 reconciliation; no two-file receipt illusion, no blind resend |
-| Pairing expires/interrupted/clock jumps | Monotonic local expiry, no acceptance based on sender wall time; discard pending data/keys |
-| Logs, notifications, screenshots/ambient | No keys/passwords/URIs/codes/package/digests in diagnostics; receiver-specific visual protection must be decided before real-secret preview |
-| Compromised OS/peer or observer | State limits honestly; do not claim the transport protects all screen/memory or coerced actions |
+| Wrong device / substituted DNS or endpoint | Fresh Watch-generated code entered on Desktop; bound sid/wid/roles/profile; no account data before full authenticated TLS. Names and network selection alone prove nothing. |
+| Online guesses / reused code | Eight ASCII digits, CSPRNG including leading zeros, single PAKE execution per code, three-minute monotonic expiry, at most three attempts per opened receive screen; fresh manual action after failed PAKE. |
+| Certificate or weaker TLS fallback | One imported PSK, fixed full-TLS profile and explicit rejection tests. Successful handshakes alone do not establish the full malicious-profile matrix. |
+| Replay / cross-session mixing | Strict identifiers and direction/order; one batch per credential; immutable exact OFFER bytes/digest. Test completed-transcript replay and concurrent mixing independently of malformed-input cases. |
+| Loss after authentication | At most two reconnects two seconds apart, same original session expiry, one channel, fresh full TLS using RAM-only retained credential, HELLO/READY then authenticated STATUS. Never repeat PAKE automatically. |
+| Graceful close / native backpressure | Closed channel cannot publish application I/O; explicit disconnect may retain only an authenticated credential. Stable bounded pending-write bytes/length across retries. Fatal record/profile/authentication errors invalidate credentials. |
+| Flood / oversized or fragmented frames | Bounded native queues/chunks, pre-TLS 2048-byte and application 262144-byte limits checked before allocation, strict UTF-8/JSON/encodings, complete-frame deadlines that byte trickling cannot renew. Socket/discovery owner still needs platform resource bounds. |
+| Invalid account / collision | Validate all 1–50 items and preserve supported algorithm/digits/period. Skip exact secret/parameter matches; reject parameter/name conflicts and incoming duplicates as a whole batch. No silent repair or intentional extra copy. |
+| Remote/stale consent | Explicit manually unlocked writable session, separate v2 activation consent, immutable reviewed candidate and authenticated baseline check. No remote COMMIT or migration. Replanning requires fresh local approval. |
+| Idle / Lock / screen-off / Activity stop | Existing 60-second inactivity and session invalidation win. Heartbeats never renew local input activity. Pending secrets/code/approval stay out of SavedState, Intents, notifications, preferences and logs. |
+| Lost RESULT / crash / cancel during save | Atomic additions plus encrypted receipt; latest 128 receipts. STATUS reads current authenticated storage. UNKNOWN is not proof of no prior save. Before save CANCELLED; after boundary TOO_LATE and actual RESULT if confirmed. Never infer rollback or auto-reset unreadable data. |
+| Migration / downgrade / backup | Explicit Watch v2 consent, verified encrypted no-backup v1 safety copy and older-reader rejection. Copy can be stale and requires original password; no automatic downgrade or missing-key recovery promise. |
+| Names / diagnostics / visual exposure | Plain-text bounded names, no secret/code/URI/package/native-key exception output, secure-window protections and actual OEM/ambient checks. Metadata-only RESULT does not authorize exporting account lists or secret indexes. |
+| Resource/lifecycle leaks | Serialize native/socket ownership, close on every terminal path and join workers before replacement; release the process lease only after transport cleanup. JVM/native cleanup is not guaranteed erasure of all copies. |
 
-Control-plane bounds/rate limits and absolute lifetimes must be concretely fixed
-and tested with E3 before implementation; they cannot remain unbounded simply
-because E1 limits the eventual account body. No background listener/service,
-automatic discovery loop, analytics or secret upload is authorized by this design.
+The earliest local/session/code/review/I/O deadline wins. Existing 60-second
+inactivity is not suspended for the five-minute review ceiling or a long KDF.
+Started atomic storage work may finish after UI Lock; its late completion cannot
+reopen plaintext or restore approval. Separate
+[protocol](protocol-state-v1.md), [session owner](session-owner-v1.md),
+[storage activation](activation-v1.md) and [commit](commit-boundary-v1.md)
+contracts define implemented and remaining responsibilities.
 
-## Decisions and readiness
+## Current evidence and remaining gates
 
-The owner explicitly deferred communication and transfer to a separate thread
-using their existing model. No transport choice is requested here. Retain this
-comparison only as preparatory material for that later review; neither direct
-Wi-Fi/TLS nor BLE, phone/cloud routing or an authentication profile is approved.
+The [2026-11-30 checkpoint](../testing/transfer-native-lifecycle-2026-11-30.md)
+records actual native/JNI, sanitizer, export and physical product-binding checks.
+It also records an incomplete physical Keystore/KDF run; it is not a full
+physical-session or paired-app result. Core close_notify retention still requires
+a coordinated Desktop adapter/source-pin update: the inspected Desktop adapter
+closes its handle on every negative native I/O result.
 
-Before first transfer, all of the following remain required: owner-approved
-E1–E4 choices; a concrete reviewed two-device authentication/pairing/library
-profile; physical KDF/Keystore/IME evidence (#30/#37); permission/network/peer
-binding tests; protocol negative/replay/timeout/commit tests and a separately
-authorized implementation PR. Where the receiver threat model needs screenshot/
-ambient protection, promote #27 as a receiver gate without pretending current
-session locking supplies it.
+Receiver UI, native/socket/session orchestration, supported Wi-Fi/NSD/permission
+paths, phone-off/no-Internet LAN operation, manual addressing/firewall behavior,
+interrupted durable save/restart and actual Desktop-to-Watch timing remain
+integration gates. Host/local-pair performance cannot pass the paired timing gate.
+Complete T0–T12 evidence and wrapper/PAKE/importer/TLS composition review remain
+required before real-secret release. Upstream security-fix assessment, malicious
+TLS profiles, replay and mixing coverage must be reported at their actual scope.
 
-No D2FA/KDF/backup format or shared AGENTS standard changes here. Future durable
-peer/receipt storage would need separate migration/backup/recovery analysis and
-explicit cross-repository instruction updates if the common standard changed.
-This document is a public design/known-boundary review; new vulnerability details
-still follow the private [security policy](../../SECURITY.md).
-
-Verification: source/primary-documentation review, synthetic threat traces and
-control matrix plus whitespace/relative-link checks. No network/protocol/device
-experiment, capture or security audit is claimed.
+This change only reconciles documentation against supplied v0.3 and current
+source/evidence, reviews scenario boundaries and checks relative links/whitespace.
+It adds no format, KDF, shared AGENTS standard, network permission or runtime
+change, and claims no new runtime/platform tests. New vulnerability details still
+follow the private [security policy](../../SECURITY.md).
