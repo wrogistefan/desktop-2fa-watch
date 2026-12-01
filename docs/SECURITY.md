@@ -1,5 +1,11 @@
 # Security Model
 
+The internal [startup socket](transfer/startup-socket-v1.md) requires an explicit
+network binder before connecting and never falls back to an unbound socket.
+Bounded exact reads and fixed deadlines protect the plaintext startup boundary;
+they do not authenticate a peer or implement Android Wi-Fi/permission selection.
+No receiver entry point or new permission is enabled.
+
 The optional experimental transfer native core retains a bounded pending write
 buffer across TLS retries and retains the imported credential after an
 authenticated close_notify until explicit disconnect/close. Fatal authentication

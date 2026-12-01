@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [startup socket checks](transfer-startup-socket-2026-11-30.md) cover numeric
+addressing, mandatory binding, fixed deadlines, exact reads and socket handoff.
+
 The [channel/session link checks](transfer-channel-session-link-2026-11-30.md)
 exercise actual protocol/session logic over JVM loopback with scripted crypto.
 

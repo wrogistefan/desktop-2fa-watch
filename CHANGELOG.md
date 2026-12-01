@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   post-merge checks and manual dispatch. Supersede obsolete runs per PR/workflow
   and avoid duplicate feature-push/PR executions.
 
+### Transfer startup socket
+
+- Add numeric IPv4 startup connection with a mandatory explicit network binder,
+  2048-byte exact framing, absolute deadlines, cancellation and socket handoff
+  without consuming following TLS bytes. No network permission/receiver is enabled.
+
 ### Transfer channel/session integration
 
 - Link one internal socket/native channel to the serialized transfer session,
