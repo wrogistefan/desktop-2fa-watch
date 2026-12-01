@@ -7,9 +7,13 @@ and generates TOTP codes locally. A phone companion and cloud account are not re
 
 This development version adds support for the Watch v2 encrypted storage format.
 It does not migrate your vault on update, unlock or manual account addition.
-Existing v1 files keep their format and password. Transfer and the migration
-consent screen are not available yet; the accepted migration design requires
-explicit consent and an encrypted safety copy before upgrading a user's file.
+Existing v1 files keep their format and password. Transfer remains disabled.
+An explicitly enabled experimental receiver build offers **Prepare transfer storage**
+after manual unlock; ordinary builds keep this entry hidden. Its review explains
+older-reader rejection, original-password/no-backup recovery and loss of later
+additions when returning to the copy. **Keep Watch v1**, Back and Lock decline;
+only **Enable Watch v2** confirms the reviewed file and preserves its encrypted
+safety copy. Activation does not start receiving or approve accounts.
 
 Older Watch versions and the pinned Desktop 0.10.0 reader cannot open a v2 file.
 Future selected-account transfer uses a separate protocol and does not require
@@ -217,7 +221,7 @@ reporting UI problems; never attach real account keys, passwords or live codes.
 |---------|---------------|
 | Loading takes time | Argon2id uses 128 MiB per derivation; performance varies by device |
 | Invalid password | Check the entered password; a modified encrypted payload can produce the same failure |
-| Unsupported vault format / invalid data | Only the `D2FA` v1 header and explicit integer payload version 1 are accepted; keep the original when unsupported fields or metadata are reported |
+| Unsupported vault format / invalid data | Supported `D2FA` v1/v2 headers require the matching explicit integer payload version; keep the original when unsupported fields or metadata are reported |
 | Invalid Base32 | Enter the manual setup key, not a QR image or `otpauth://` URL; check padding and length |
 | Duplicate name | Choose a different account name for the new entry |
 | `Code unavailable` or rejected code | Check account parameters and the watch clock; no substitute code is generated. If it persists, report the app/device version using synthetic examples, never real keys or codes |
@@ -234,4 +238,5 @@ original password and choose the source explicitly. This view cannot save or
 restore over the current vault. It may omit accounts added after the copy was
 made. If main is missing but migration files remain, creating a new empty vault
 is disabled. An unreadable copy or wrong password leaves all files unchanged.
-The current app still has no transfer/migration activation screen.
+The activation screen is experimental receiver-build-only; ordinary builds do
+not expose it. See [activation/recovery details](transfer/activation-v1.md).

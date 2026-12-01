@@ -38,6 +38,7 @@ android {
         versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "TRANSFER_NATIVE_ENABLED", transferNativeEnabled.toString())
+        buildConfigField("boolean", "TRANSFER_RECEIVER_ENABLED", transferReceiverEnabled.toString())
         if (transferNativeEnabled) {
             ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64") }
             externalNativeBuild.cmake {

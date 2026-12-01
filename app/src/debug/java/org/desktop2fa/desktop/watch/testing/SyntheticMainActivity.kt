@@ -39,6 +39,8 @@ internal class SyntheticWatchContext(base: Context, val directory: File) : Conte
 
 /** Non-exported debug host uses the production screen and callbacks unchanged. */
 open class SyntheticMainActivity : MainActivity() {
+    override fun transferUiEnabled(): Boolean =
+        intent.getBooleanExtra("syntheticTransferUi", false) || super.transferUiEnabled()
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent.getBooleanExtra("syntheticKeepScreenOn", false)) {

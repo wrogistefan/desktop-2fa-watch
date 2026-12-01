@@ -1,12 +1,13 @@
 # Explicit Watch transfer storage activation
 
-The internal session API adds no UI entry point yet. It prepares a private v1
+The explicitly enabled receiver build now exposes a local activation review;
+ordinary builds keep this entry hidden. The internal session API prepares a private v1
 baseline and an identity-bound review only after an explicit local action in a
 manually unlocked, writable main session. Unlock and remote messages never
 request/confirm migration. Refusal and Lock discard that review; it is never
 saved in preferences or restored by Android.
 
-The future confirmation screen must state all of the following before exposing
+The confirmation screen states all of the following before exposing
 the confirmation action:
 
 - Transfer requires the Watch v2 receipt format. Ordinary v1 use can continue

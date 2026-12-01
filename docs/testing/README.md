@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [explicit activation UI checks](transfer-activation-ui-2026-12-01.md) verify
+decline/Lock preservation and local migration with an unchanged encrypted copy.
+
 The [receive controller composition checks](receive-controller-2026-12-01.md)
 cover guarded startup, code disposal, reconnect, Lock and retained failed cleanup.
 

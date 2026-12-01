@@ -1,5 +1,11 @@
 # Security Model
 
+Explicit receiver builds can show a local Watch v2 activation screen. It explains
+older-reader rejection, original-password/no-backup safety-copy recovery and loss
+of later additions on returning to that copy. Decline/Back/Lock do not consent;
+confirmation uses the exact session review and never starts receiving or approves
+accounts. Ordinary builds keep this entry hidden. See [UI checks](testing/transfer-activation-ui-2026-12-01.md).
+
 The internal [receive controller](transfer/receive-controller-v1.md) reserves
 before Wi-Fi/TCP, validates startup context before code generation, preserves
 original pairing/session clocks and enters account processing only through full

@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   post-merge checks and manual dispatch. Supersede obsolete runs per PR/workflow
   and avoid duplicate feature-push/PR executions.
 
+### Explicit activation review UI
+
+- Add experimental receiver-build-only Watch v2 consent with older-reader,
+  original-password and no-backup recovery warnings. Decline/Back/Lock preserve
+  v1; confirming the reviewed snapshot does not start receiving or approve accounts.
+
 ### Internal receive controller
 
 - Compose explicit receive reservation, Wi-Fi binding, startup, code/native
