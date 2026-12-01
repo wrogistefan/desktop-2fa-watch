@@ -45,3 +45,16 @@ behavior and paired Desktop remain NOT RUN. App/test compilation is not evidence
 of those platform behaviors; no complete receiver or real-secret acceptance is
 claimed. Existing physical JNI, fake Main-dispatcher reservation and real
 encrypted-v2 preparation samples remain separate reports.
+
+## Merge-review follow-up
+
+Logical Stop now preserves the first terminal failure reason, while still
+rejecting bindings and permitting explicit physical cleanup. The caller retains
+socket ownership if platform binding finishes concurrently with Stop: the
+post-bind check throws, and startup closes that socket before connect/write.
+No fallback network or implicit rebinding is introduced.
+
+After this fix, `.\gradlew.bat :app:testDebugUnitTest --tests
+'*TransferWifiLeaseTest' --tests '*TransferStartupSocketTest' --stacktrace`
+passed **23 tests, zero failures, errors or skips** (14 lease and nine startup
+cases). These are synthetic JVM/loopback checks, not a rerun of device evidence.
