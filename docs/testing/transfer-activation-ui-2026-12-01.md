@@ -70,6 +70,12 @@ Desktop bridge). Relative documentation links and git diff --check passed.
 
 ## Limits
 
+PR #98 review follow-up: format the synthetic directory nonce with
+Long.toUnsignedString, so negative nanoTime values (including Long.MIN_VALUE)
+still satisfy the existing digit-only allowlist. No allowlist or production
+storage rule changed. The 1/1 emulator result above precedes this test-name-only
+correction; exact-head hosted build checks remain required.
+
 This emulator pass does not prove physical/OEM layout, native IME/accessibility,
 natural ambient, physical key loss, process death during migration, real JNI
 receiver composition or paired Desktop acceptance. Existing storage fault/JVM

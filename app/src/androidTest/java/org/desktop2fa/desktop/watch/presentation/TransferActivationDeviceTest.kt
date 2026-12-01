@@ -24,7 +24,7 @@ class TransferActivationDeviceTest {
 
     @Test fun declineAndLockPreserveV1AndOnlyExplicitConfirmationMigratesWithoutReceiving() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
-        val directory = File(app.cacheDir, "synthetic-restart-${System.nanoTime()}")
+        val directory = File(app.cacheDir, "synthetic-restart-${java.lang.Long.toUnsignedString(System.nanoTime())}")
         check(directory.mkdir())
         val isolated = SyntheticWatchContext(app, directory)
         check(isolated.noBackupFilesDir.mkdirs())
