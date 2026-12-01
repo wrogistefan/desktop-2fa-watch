@@ -1,0 +1,44 @@
+{
+  "desktop_commit": "d625a70723850668a8edebf556b0d4741e8937d4",
+  "source_sha256": {
+    "src/desktop_2fa/transfer/protocol/codec.py": "946b8e9364240d941e474039451292b6f7a76ca3b2d6c7f3d705b2862b14d2eb",
+    "src/desktop_2fa/transfer/protocol/messages.py": "9c0631ff01961233a2e5b5e7cdf617d7d3477b9e82b281b687da3b199269ced5"
+  },
+  "messages": [
+    {
+      "name": "start_manual",
+      "sender": "watch",
+      "payload_utf8": "{\"v\":1,\"type\":\"START\",\"profile\":\"D2FA-SPAKE2-BSSL1\",\"expected_sid\":null,\"wid\":\"fedcba9876543210fedcba9876543210\"}"
+    },
+    {
+      "name": "start_discovery",
+      "sender": "watch",
+      "payload_utf8": "{\"v\":1,\"type\":\"START\",\"profile\":\"D2FA-SPAKE2-BSSL1\",\"expected_sid\":\"0123456789abcdef0123456789abcdef\",\"wid\":\"fedcba9876543210fedcba9876543210\"}"
+    },
+    {
+      "name": "challenge",
+      "sender": "desktop",
+      "payload_utf8": "{\"v\":1,\"type\":\"CHALLENGE\",\"profile\":\"D2FA-SPAKE2-BSSL1\",\"sid\":\"0123456789abcdef0123456789abcdef\",\"wid\":\"fedcba9876543210fedcba9876543210\"}"
+    },
+    {
+      "name": "pake_a",
+      "sender": "watch",
+      "payload_utf8": "{\"v\":1,\"type\":\"PAKE_A\",\"sid\":\"0123456789abcdef0123456789abcdef\",\"wid\":\"fedcba9876543210fedcba9876543210\",\"message\":\"AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=\"}"
+    },
+    {
+      "name": "pake_b",
+      "sender": "desktop",
+      "payload_utf8": "{\"v\":1,\"type\":\"PAKE_B\",\"sid\":\"0123456789abcdef0123456789abcdef\",\"wid\":\"fedcba9876543210fedcba9876543210\",\"message\":\"AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=\"}"
+    },
+    {
+      "name": "resume",
+      "sender": "watch",
+      "payload_utf8": "{\"v\":1,\"type\":\"RESUME\",\"profile\":\"D2FA-SPAKE2-BSSL1\",\"sid\":\"0123456789abcdef0123456789abcdef\",\"wid\":\"fedcba9876543210fedcba9876543210\"}"
+    },
+    {
+      "name": "resume_ok",
+      "sender": "desktop",
+      "payload_utf8": "{\"v\":1,\"type\":\"RESUME_OK\",\"profile\":\"D2FA-SPAKE2-BSSL1\",\"sid\":\"0123456789abcdef0123456789abcdef\",\"wid\":\"fedcba9876543210fedcba9876543210\"}"
+    }
+  ]
+}

@@ -6,6 +6,9 @@ addressed before merge. That file is an unchanged copy of the supplied document.
 Its v0.3 document version, v1 wire protocol, and Watch storage version
 are separate version spaces.
 
+- [Watch plaintext startup codec](preflight-v1.md): strict pre-TLS schemas,
+  direction/context checks and exact frame-boundary foundations; no receiver enabled.
+
 The [2026-11-30 native lifecycle checkpoint](../testing/transfer-native-lifecycle-2026-11-30.md)
 records the close_notify/pending-write/product-binding corrections and the
 required coordinated Desktop adapter/source-pin follow-up. It is not paired
@@ -44,7 +47,7 @@ secret reception before the supplied specification's acceptance gates.
 | E1 selected-account package | Use the supplied strict OFFER schema, 1–50 items, canonical unpadded uppercase Base32, mandatory names/parameters and v1 budgets; do not reuse E1's nullable-label wire contract |
 | E2 manual collision choices | Skip matching secret/parameters; reject parameter/name conflicts and duplicates inside the incoming batch; no intentional duplicate-copy choice |
 | E2 memory-only receipts | v0.3 requires the latest 128 encrypted receipts, committed with additions; Watch v2 design accepted on 2026-11-12; codec and publication/session foundations implemented; full receiver acceptance pending |
-| Deferred E3/E4 drafts (#60/#58) | Historical references; do not combine their provisional framing, budgets or transport ideas with v0.3 |
+| E3/E4 contracts (#60/#58) | Updated to v0.3: [receiver consent/states](receiver-states.md) and [transfer threats](threat-model.md); their earlier provisional framing, budgets and pairing ideas are superseded |
 | Current vault v1 / pinned Desktop corpus | Preserve existing valid data and tests; wire interoperability does not require identical vault formats |
 | #10 whole-vault import/export | Separate scope, unchanged |
 

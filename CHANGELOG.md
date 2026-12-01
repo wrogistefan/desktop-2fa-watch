@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Transfer startup schemas
+
+- Add strict Watch-side START/CHALLENGE, PAKE_A/PAKE_B and RESUME/RESUME_OK
+  encoding/context checks with the v1 2048-byte pre-TLS limit and canonical
+  public-point encoding. These are internal foundations; no socket, pairing
+  code, permission, native invocation or receiver entry point is enabled.
+
 ### Native transfer lifecycle
 
 - Keep an authenticated peer's imported credential after TLS close_notify until
