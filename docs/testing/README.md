@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [attempt-lifetime checks](receive-attempt-lifetime-2026-12-01.md) verify a
+second explicit attempt keeps its screen budget and survives the old Stop.
+
 The [explicit activation UI checks](transfer-activation-ui-2026-12-01.md) verify
 decline/Lock preservation and local migration with an unchanged encrypted copy.
 

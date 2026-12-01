@@ -16,7 +16,7 @@ internal class VaultReceiveController private constructor(
     private val scope: CoroutineScope,
     private val now: () -> Long,
     private val networkAction: (() -> Unit) -> Boolean,
-    private val nativeApi: TransferNativeApi,
+    private val nativeApiProvider: () -> TransferNativeApi,
     wifiPort: TransferWifiPort,
     private val pairing: TransferPairingScreen,
     private val cleanup: TransferCleanupOwner,
@@ -33,6 +33,7 @@ internal class VaultReceiveController private constructor(
     private val resources = Resources(TransferWifiLease(wifiPort, now), TransferStartupSocket(now))
     private var stopped = false
     private var codeExpiry: Job? = null
+    private var issuedCode: TransferPairingScreen.Code? = null
     lateinit var task: Job
         private set
 
@@ -42,7 +43,8 @@ internal class VaultReceiveController private constructor(
         // Repeat wakeups intentionally: a stopped worker may have just published another owned adapter.
         stopped = true
         codeExpiry?.cancel(); codeExpiry = null
-        hideCode(); pairing.close(); reservation.close(); resources.requestStop()
+        hideCode(); issuedCode?.destroy(); issuedCode = null
+        reservation.close(); resources.requestStop()
     }
     private fun guard() {
         // The serialized session gate rechecks local authority even for an empty action; it performs no I/O itself.
@@ -92,7 +94,11 @@ internal class VaultReceiveController private constructor(
                 }
                 guard()
                 owner = reservation.bind(sid, began + 900_000, now) ?: error("Receive session unavailable")
-                val code = pairing.issue()
+                val api = withContext(NonCancellable + worker) {
+                    resources.checkRunning(); nativeApiProvider()
+                }
+                guard()
+                val code = pairing.issue().also { issuedCode = it }
                 pairingCode = code.display()
                 phase = Phase.PAIRING
                 // Native work may block on the worker. The UI deadline must remain independent.
@@ -100,7 +106,7 @@ internal class VaultReceiveController private constructor(
                     while (now() < code.deadline) delay((code.deadline - now()).coerceIn(1, 1_000))
                     stop()
                 }
-                val native = TransferNativeChannel(nativeApi, sid, wid, began, code.displayedAt, now)
+                val native = TransferNativeChannel(api, sid, wid, began, code.displayedAt, now)
                 resources.native = native
                 var token = native.channelToken()
                 val secret = code.takeForPake()
@@ -121,7 +127,7 @@ internal class VaultReceiveController private constructor(
                         if (stopped) false else networkAction(action)
                     }, ui, onAuthenticated = {
                         codeExpiry?.cancel(); codeExpiry = null
-                        hideCode(); code.destroy()
+                        hideCode(); code.destroy(); issuedCode = null
                     })
                     resources.channel = channel
                     phase = Phase.CHANNEL
@@ -209,13 +215,13 @@ internal class VaultReceiveController private constructor(
         /** UI dispatcher, from explicit local receive consent after permission/activation review. */
         fun open(session: VaultSession, scope: CoroutineScope, endpoint: TransferSocketEndpoint, expectedSid: String?,
             now: () -> Long, checkDeadline: () -> Boolean, networkAction: (() -> Unit) -> Boolean,
-            nativeApi: TransferNativeApi, wifiPort: TransferWifiPort, pairing: TransferPairingScreen,
+            nativeApiProvider: () -> TransferNativeApi, wifiPort: TransferWifiPort, pairing: TransferPairingScreen,
             cleanup: TransferCleanupOwner = ProcessTransferCleanup.owner,
             ui: CoroutineDispatcher = Dispatchers.Main.immediate, worker: CoroutineDispatcher = Dispatchers.IO,
         ): VaultReceiveController? {
             if (cleanup.status.value != TransferCleanupOwner.Status.IDLE) return null
             val reservation = VaultTransferOwner.reserve(session, scope, checkDeadline) ?: return null
-            return VaultReceiveController(reservation, scope, now, networkAction, nativeApi, wifiPort, pairing,
+            return VaultReceiveController(reservation, scope, now, networkAction, nativeApiProvider, wifiPort, pairing,
                 cleanup, ui, worker).also { it.start(endpoint, expectedSid) }
         }
     }

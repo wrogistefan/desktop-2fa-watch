@@ -50,6 +50,7 @@ class VaultReceiveControllerTest {
         val scope = CoroutineScope(screenJob + ui)
         val cleanup = TransferCleanupOwner(CoroutineScope(processJob + ui), io)
         val api = Api()
+        val factoryCalls = AtomicInteger()
         val origin = System.nanoTime()
         val clockAdvance = AtomicLong()
         fun now() = (System.nanoTime() - origin) / 1_000_000 + clockAdvance.get()
@@ -85,7 +86,7 @@ class VaultReceiveControllerTest {
             val endpoint = TransferSocketEndpoint.parse("127.0.0.1", (server.localAddress as InetSocketAddress).port)
             controller = ui { VaultReceiveController.open(session, scope, endpoint, sid, ::now,
                 { session.activeVault != null }, { action -> if (session.activeVault == null) false else { action(); true } },
-                api, wifi, pairing, cleanup, ui, io) }
+                { factoryCalls.incrementAndGet(); api }, wifi, pairing, cleanup, ui, io) }
             assertNotNull(controller)
             waitFor { server.accept()?.also { peer = it.apply { configureBlocking(false) } } != null }
         }
@@ -137,7 +138,7 @@ class VaultReceiveControllerTest {
         fun join() = runBlocking { withTimeout(5_000) { requireNotNull(controller).task.join() } }
         override fun close() {
             api.createGate?.countDown()
-            ui { controller?.stop() }; controller?.let { join() }
+            ui { controller?.stop(); pairing.close() }; controller?.let { join() }
             peer?.close(); server.close()
             // Fixture-owned synthetic failures can be retried before destroying the test process scope.
             failUnregister = false
@@ -166,7 +167,8 @@ class VaultReceiveControllerTest {
     @Test fun wrongChallengeContextNeverGeneratesCodeOrCallsNative() = Fixture().use { f ->
         f.launch(); f.challenge("2".repeat(32)); f.join()
         f.ui { assertNull(f.controller!!.pairingCode); assertEquals(0, f.pairing.usedAttempts) }
-        assertEquals(0, f.api.creates.get()); assertEquals(1, f.registrationCloses.get())
+        assertEquals(0, f.api.creates.get()); assertEquals(0, f.factoryCalls.get())
+        assertEquals(1, f.registrationCloses.get())
     }
     @Test fun codeExpiresOnUiWhileNativeWorkerIsBlockedWithoutReleasingOwnershipEarly() = Fixture().use { f ->
         f.api.createGate = CountDownLatch(1)
@@ -225,6 +227,7 @@ class VaultReceiveControllerTest {
         assertEquals("HELLO", f.receive()["type"]!!.jsonPrimitive.content)
         f.ui { assertNull(f.controller!!.pairingCode); assertEquals(1, f.pairing.usedAttempts) }
         assertEquals(1, f.api.creates.get())
+        assertEquals(1, f.factoryCalls.get())
         f.send("""{"v":1,"type":"PING"}""")
         assertEquals("ERROR", f.receive()["type"]!!.jsonPrimitive.content)
         f.join(); assertEquals(1, f.registrationCloses.get())
@@ -241,5 +244,19 @@ class VaultReceiveControllerTest {
         f.ui { f.session.lock() }; f.join()
         assertNull(f.server.accept())
         assertEquals(1, f.api.creates.get()); assertEquals(1, f.registrationCloses.get())
+    }
+    @Test fun explicitNewAttemptUsesSameScreenBudgetAndOldStopCannotDestroyItsCode() = Fixture().use { f ->
+        f.launch(); f.challenge(); assertEquals("PAKE_A", f.receive()["type"]!!.jsonPrimitive.content)
+        val old = f.controller!!
+        f.peer!!.close(); f.join()
+        f.launch(); f.challenge(); assertEquals("PAKE_A", f.receive()["type"]!!.jsonPrimitive.content)
+        f.ui {
+            val replacementDisplay = f.controller!!.pairingCode!!
+            old.stop()
+            assertTrue(replacementDisplay.any { it != '\u0000' })
+            assertEquals(2, f.pairing.usedAttempts)
+        }
+        f.ui { f.controller!!.stop() }; f.join()
+        assertEquals(2, f.api.creates.get()); assertEquals(2, f.registrationCloses.get())
     }
 }
