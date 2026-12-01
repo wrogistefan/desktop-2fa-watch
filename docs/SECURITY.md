@@ -290,3 +290,10 @@ existing data, so test code must use isolated synthetic hosts and must never
 open user storage. Ordinary debug/release remain offline. Packaging does not
 enable a receiver entry point or authorize real-secret reception. See
 [receiver build boundaries](transfer/receiver-debug.md) for flags and limits.
+
+The internal [pairing-screen owner](transfer/pairing-screen-v1.md) generates
+eight digits using SecureRandom and allows at most three native attempts per
+explicit screen opening. It cannot itself enforce screen lifecycle or peer
+authentication: the future controller must retain the non-secret count through
+recreation, hide transient display copies and destroy codes on Lock/termination.
+No code is added to saved state, preferences, network plaintext or logs.

@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   post-merge checks and manual dispatch. Supersede obsolete runs per PR/workflow
   and avoid duplicate feature-push/PR executions.
 
+### Pairing-screen attempt budget
+
+- Add internal CSPRNG eight-digit code ownership with a fixed three-minute
+  lifetime, at most three native attempts per screen opening, one-time code
+  consumption, stale-owner isolation and a restorable non-secret counter.
+  Receiver UI/controller integration is still pending.
+
 ### Explicit synthetic network packaging
 
 - Add opt-in native `receiverDebug` with a visible synthetic marker and network
