@@ -7,7 +7,7 @@ All fixtures are disposable synthetic data; no personal vault or credentials use
 
 - Command: `./gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace`.
   Uses repository AGP 9.4.1 and SDK 37; the owner's main-checkout AGP 9.5.3 is untouched.
-  Final JVM result is recorded in the PR after completion.
+  Result: BUILD SUCCESSFUL, 606 JVM cases, zero failures/errors, two skips (Windows symlink and opt-in actual pinned Python bridge). Both APKs built.
 - Both debug APKs compiled successfully, including four prepared UI tests.
 - Ordinary APK verification passed:
   `python native/poc/verify_android_poc.py app/build/outputs/apk/debug/app-debug.apk --watch-app --without-native --offline`.
@@ -28,3 +28,21 @@ No app routing, network permission, wire/vault format or crypto change. Screen
 callbacks alone do not prove immediate session locking, stale-view rejection or
 safe reception; future integration must use the existing exact-candidate guards.
 Paired Desktop/device and final release gates remain pending.
+
+## Kilo disposition for 4f1ac4a
+
+Read the actual summary and inline comment, not only the successful check.
+One suggestion: https://github.com/wrogistefan/desktop-2fa-watch/pull/104#discussion_r4754968756
+
+Retained behavior for owner review: do not replace requireNotNull with empty labels.
+TransferOffer has a private constructor. Its parser requires string issuer/account
+fields and rejects absent, null and non-string values before constructing incoming
+entries. TransferPlanner builds preview exclusively from offer.accounts, never
+from nullable historical baseline labels. TotpEntry fields are immutable. Therefore
+this suggestion describes a hypothetical future contract change, not a reachable
+null path in the current flow. A future parser/source change must preserve this
+invariant or explicitly reject invalid input; silent fallback would obscure it.
+requireNotNull throws IllegalArgumentException, not the IllegalStateException
+named by the comment. Existing exact-identity/session guards are unchanged.
+The summary recommends addressing the suggestion before merge despite a green
+check; this rationale remains subject to explicit owner acceptance.
