@@ -106,7 +106,12 @@ current TOTP codes never identify imports. Keyboard Next/Done does not approve
 migration or a transfer. Lock and the existing 60-second inactivity rule remain
 active; passive network traffic cannot renew them. Receipts persist encrypted
 with the batch, while pending secrets and approval remain memory-only.
-The screens and transport adapter are pending; this is not device UX evidence.
+The activation review is implemented only in explicit experimental receiver
+builds, with separate Enable Watch v2, Keep Watch v1 and Lock actions. Its
+scrollable warnings precede confirmation; Back declines. The [API 37 emulator
+check](testing/transfer-activation-ui-2026-12-01.md) verifies that decline/Lock
+preserve v1 and only confirmation migrates. Remaining receive/review screens and
+platform integration are pending; this is not physical-device UX evidence.
 
 ## Validation status
 

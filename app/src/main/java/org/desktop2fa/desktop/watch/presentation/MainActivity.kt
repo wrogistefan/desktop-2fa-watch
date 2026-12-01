@@ -55,10 +55,13 @@ import kotlinx.coroutines.delay
 import org.desktop2fa.desktop.watch.vault.PasswordStrengthValidator
 import org.desktop2fa.desktop.watch.vault.VaultSecurityManager
 import java.io.File
+import org.desktop2fa.desktop.watch.BuildConfig
 
 open class MainActivity : ComponentActivity() {
     /** Debug test hosts can isolate storage; production always uses the application context. */
     protected open fun vaultContext(): Context = applicationContext
+    /** Experimental UI exists only in the explicitly enabled receiver build. */
+    protected open fun transferUiEnabled(): Boolean = BuildConfig.TRANSFER_RECEIVER_ENABLED
 
     internal var currentSession: VaultSession? = null
         private set
@@ -263,6 +266,13 @@ open class MainActivity : ComponentActivity() {
                         operationNotice?.let { Text(it, color = Color(0xFFFCA5A5)) }
                         Button(onClick = { act { lock() } }) { Text("Lock Vault") }
                     }
+                } else if (transferUiEnabled() && transferMigrationReview != null) {
+                    val migrationReview = requireNotNull(transferMigrationReview)
+                    TransferActivationScreen(
+                        onConfirm = { act { confirmTransferMigration(migrationReview) } },
+                        onDecline = { act { cancelTransferMigration(migrationReview) } },
+                        onLock = { act { lock() } },
+                    )
                 } else {
                     when (currentScreen) {
                         Screen.SPLASH -> {}
@@ -475,6 +485,12 @@ open class MainActivity : ComponentActivity() {
                                         ) {
                                             Spacer(modifier = Modifier.height(8.dp))
                                             AddAccountAction(recoveryReadOnly = recoverySource != null, onAdd = { act { addAccount() } })
+                                            if (transferUiEnabled() && recoverySource == null && activeVault?.data?.version == 1) {
+                                                Spacer(modifier = Modifier.height(4.dp))
+                                                Button(onClick = { act { requestTransferMigration() } }, enabled = !operationPending) {
+                                                    Text("Prepare transfer storage")
+                                                }
+                                            }
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Button(onClick = { act { lock() } }) { Text("Lock Vault") }
                                             if (successMessage != null) {
