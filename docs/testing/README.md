@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [receive controller composition checks](receive-controller-2026-12-01.md)
+cover guarded startup, code disposal, reconnect, Lock and retained failed cleanup.
+
 The [pairing deadline checks](transfer-pairing-deadline-2026-12-01.md) distinguish
 the code-entry wait from complete-frame and remaining native PAKE/TLS budgets.
 
