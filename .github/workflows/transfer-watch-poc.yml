@@ -1,11 +1,14 @@
 name: Isolated Watch transport PoC
 on:
   push:
-    branches: ["feature/*", "main"]
+    branches: ["main"]
     paths: ["native/**", "app/src/main/java/org/desktop2fa/desktop/watch/common/**", ".github/workflows/transfer-watch-poc.yml"]
   pull_request:
     paths: ["native/**", "app/src/main/java/org/desktop2fa/desktop/watch/common/**", ".github/workflows/transfer-watch-poc.yml"]
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

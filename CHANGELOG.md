@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Pull-request CI scheduling
+
+- Run Android CI for every PR base, including dependent stages; keep main
+  post-merge checks and manual dispatch. Supersede obsolete runs per PR/workflow
+  and avoid duplicate feature-push/PR executions.
+
 ### Transfer channel/session integration
 
 - Link one internal socket/native channel to the serialized transfer session,

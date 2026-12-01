@@ -307,3 +307,20 @@ password because remembered-password auto-unlock has been removed.
 Physical results and unverified scenarios are in the
 [device report](testing/physical-watch-2026-11-11.md). Roadmap #13 remains open;
 communication and the remaining gates are separate work.
+
+## CI for dependent pull requests
+
+Open a PR for each implementation stage. Android CI runs for every PR base,
+including a feature branch used as the preceding stage's base. Native/packaging
+workflows retain their existing path filters and commands. Main pushes run the
+post-merge checks; a feature push without an open PR does not start another copy.
+Every workflow supports manual dispatch for branch diagnostics.
+
+A newer run supersedes an obsolete run for the same PR/workflow (or main ref).
+This avoids simultaneous feature-push and PR duplicates; it does not change job
+commands, pinned dependencies, permissions, native test counts or acceptance
+requirements. Dependency service outages may still require an explicit retry.
+The 2026-12-01 scheduling change was parsed with PyYAML BaseLoader: all four
+workflow job trees, permission maps and native path filters matched the prior
+version exactly; PR/main/dispatch/concurrency invariants and git diff --check
+passed. Hosted CI must still verify the scheduling commit itself.
