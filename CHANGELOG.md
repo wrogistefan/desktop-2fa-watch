@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Transfer native channel owner
+
+- Add a blocking worker-owned Watch JNI context adapter with full-TLS I/O gating,
+  fixed code/session/handshake deadlines, stale-channel tokens, owned pending
+  writes and bounded fresh-TLS reconnect after transport closure. Expose cleanup
+  failures for retry. The real JNI port is compiled only with explicit optional
+  native packaging; socket/UI/session wiring remains pending.
+
 ### Transfer startup schemas
 
 - Add strict Watch-side START/CHALLENGE, PAKE_A/PAKE_B and RESUME/RESUME_OK
