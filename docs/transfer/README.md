@@ -6,6 +6,9 @@ addressed before merge. That file is an unchanged copy of the supplied document.
 Its v0.3 document version, v1 wire protocol, and Watch storage version
 are separate version spaces.
 
+- [Explicit receive controller](receive-controller-v1.md): composes reservation,
+  Wi-Fi, startup/pairing, guarded TLS and retained cleanup; app UI remains pending.
+
 - [Watch plaintext startup codec](preflight-v1.md): strict pre-TLS schemas,
   direction/context checks and exact frame-boundary foundations; no receiver enabled.
 - [Exact startup socket](startup-socket-v1.md): mandatory explicit binder,

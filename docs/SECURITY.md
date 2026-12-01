@@ -1,5 +1,12 @@
 # Security Model
 
+The internal [receive controller](transfer/receive-controller-v1.md) reserves
+before Wi-Fi/TCP, validates startup context before code generation, preserves
+original pairing/session clocks and enters account processing only through full
+guarded TLS. Lock and network loss stop logically before joined resource cleanup;
+failed closure retains the root lease. No app entry invokes it or adds network
+permission. Synthetic loopback tests do not establish device/paired acceptance.
+
 The internal PAKE_B reader distinguishes waiting for code entry from receiving
 an already-started response. Its first-byte observation fixes a 15-second
 remaining PAKE/TLS budget; native processing must use that observation rather

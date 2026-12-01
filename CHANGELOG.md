@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   post-merge checks and manual dispatch. Supersede obsolete runs per PR/workflow
   and avoid duplicate feature-push/PR executions.
 
+### Internal receive controller
+
+- Compose explicit receive reservation, Wi-Fi binding, startup, code/native
+  pairing, guarded channel input and bounded fresh-TLS reconnect. Keep Lock
+  immediate and retain failed resource cleanup across screen destruction.
+  App permission/activation/preview UI and final platform acceptance remain pending.
+
 ### Replacement channel integration
 
 - Wait for fresh guarded TLS before consuming replacement-channel output; old
