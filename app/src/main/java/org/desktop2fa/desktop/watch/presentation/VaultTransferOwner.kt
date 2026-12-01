@@ -179,7 +179,8 @@ internal class VaultTransferOwner private constructor(
     }
     private fun finishTransportClosed() {
         if (released) return
-        close(); observer.cancel(); released = true
+        // Reservation.transportClosed already performed logical close; this private step only joins accounting.
+        observer.cancel(); released = true
     }
 
     /** One UI-owned slot from explicit receive consent through final transport cleanup, even before SID exists. */
@@ -199,7 +200,8 @@ internal class VaultTransferOwner private constructor(
 
         internal fun start(): Boolean {
             if (observer != null || !canBind()) return false
-            // Enter on the UI caller now, so cancellation before first dispatch still runs cleanup.
+            // canBind was checked above; the synchronous StateFlow check also catches cancellation during launch.
+            // Self-cancellation/finally close is intentional and idempotent, including before first dispatch.
             observer = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 try { session.transferChanges.collect { canBind() } }
                 finally { if (owner == null) close() }
@@ -216,7 +218,9 @@ internal class VaultTransferOwner private constructor(
         }
         internal fun owns(value: VaultTransferOwner): Boolean =
             active === this && owner === value && !closed && !released
-        internal fun invalidate() { closed = true; mutableInvalidated.value = true }
+        internal fun invalidate() {
+            if (!closed) { closed = true; mutableInvalidated.value = true }
+        }
 
         /** Strict startup validation precedes this call. Binding is not native authentication. */
         fun bind(sessionId: String, sessionDeadline: Long, now: () -> Long): VaultTransferOwner? {
@@ -224,10 +228,12 @@ internal class VaultTransferOwner private constructor(
             return bindPrepared(TransferProtocol(sessionId, sessionDeadline, now))
         }
         internal fun bindPrepared(protocol: TransferProtocol): VaultTransferOwner? {
+            // TransferProtocol's constructor has already validated the immutable SID.
             if (!canBind()) return null
             val bound = VaultTransferOwner(session, token, uiToken, protocol, scope, checkDeadline, this)
             owner = bound // Transfer observation before canceling the pre-SID observer.
             observer?.cancel()
+            // Cancellation can race with the previous check: invalidate now, then acknowledge physical close later.
             if (scope.coroutineContext[Job]?.isActive == false) { bound.close(); return null }
             bound.observer.start()
             if (!owns(bound) || scope.coroutineContext[Job]?.isActive == false) { bound.close(); return null }
