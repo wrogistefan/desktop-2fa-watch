@@ -45,6 +45,23 @@ worktree, not a later integration of separate PR-review follow-ups.
 
 ## Remaining acceptance
 
+## Merge review: code display deadline
+
+Manual review found that a blocked native call could delay code hiding beyond
+the original deadline. A separate UI child job now stops the pre-authentication
+attempt at that deadline without waiting on JNI. The root reservation is still
+retained until joined cleanup; guarded authentication cancels only this code timer.
+No wire/storage format, cryptography, attempt count or deadline was changed.
+
+After the fix, `.\gradlew.bat :app:testDebugUnitTest --tests
+'*VaultReceiveControllerTest' --stacktrace` passed **10 tests, zero failures,
+errors or skips**. Two added regressions use an advanced monotonic test clock:
+one blocks native creation and checks display clearing plus retained ownership;
+the other checks the authenticated session survives the former code deadline.
+These are synthetic loopback/JVM checks, not Android scheduling or JNI evidence.
+
+## Platform limitations
+
 No Android controller/lifecycle/device, discovery/permissions, real JNI combined
 receiver, paired Desktop, upstream security/composition or T0–T12 completion is
 claimed. The physical reports from prior stages remain separate historical

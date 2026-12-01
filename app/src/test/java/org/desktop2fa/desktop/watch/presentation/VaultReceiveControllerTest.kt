@@ -16,14 +16,22 @@ import java.nio.channels.SocketChannel
 import java.util.ArrayDeque
 import java.util.Base64
 import java.util.concurrent.Executors
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 class VaultReceiveControllerTest {
     private class Api : TransferNativeApi {
         val creates = AtomicInteger()
+        var createGate: CountDownLatch? = null
         val incoming = ArrayDeque<ByteArray>()
         val outgoing = ArrayDeque<ByteArray>()
-        override fun create(sid: ByteArray, wid: ByteArray, code: ByteArray): Long { creates.incrementAndGet(); return 1 }
+        override fun create(sid: ByteArray, wid: ByteArray, code: ByteArray): Long {
+            creates.incrementAndGet()
+            check(createGate?.await(10, TimeUnit.SECONDS) != false)
+            return 1
+        }
         override fun message(handle: Long) = ByteArray(32)
         override fun finish(handle: Long, point: ByteArray) = 1
         override fun tlsStart(handle: Long) = 1
@@ -43,7 +51,8 @@ class VaultReceiveControllerTest {
         val cleanup = TransferCleanupOwner(CoroutineScope(processJob + ui), io)
         val api = Api()
         val origin = System.nanoTime()
-        fun now() = (System.nanoTime() - origin) / 1_000_000
+        val clockAdvance = AtomicLong()
+        fun now() = (System.nanoTime() - origin) / 1_000_000 + clockAdvance.get()
         val pairing = TransferPairingScreen(::now)
         val registrationCloses = AtomicInteger()
         var failUnregister = false
@@ -127,6 +136,7 @@ class VaultReceiveControllerTest {
         }
         fun join() = runBlocking { withTimeout(5_000) { requireNotNull(controller).task.join() } }
         override fun close() {
+            api.createGate?.countDown()
             ui { controller?.stop() }; controller?.let { join() }
             peer?.close(); server.close()
             // Fixture-owned synthetic failures can be retried before destroying the test process scope.
@@ -157,6 +167,29 @@ class VaultReceiveControllerTest {
         f.launch(); f.challenge("2".repeat(32)); f.join()
         f.ui { assertNull(f.controller!!.pairingCode); assertEquals(0, f.pairing.usedAttempts) }
         assertEquals(0, f.api.creates.get()); assertEquals(1, f.registrationCloses.get())
+    }
+    @Test fun codeExpiresOnUiWhileNativeWorkerIsBlockedWithoutReleasingOwnershipEarly() = Fixture().use { f ->
+        f.api.createGate = CountDownLatch(1)
+        f.launch(); f.challenge()
+        f.waitFor { f.api.creates.get() == 1 }
+        val display = f.ui { requireNotNull(f.controller!!.pairingCode) }
+        f.clockAdvance.addAndGet(180_001)
+        f.waitFor { f.ui { f.controller!!.pairingCode == null } }
+        assertTrue(display.all { it == '\u0000' })
+        f.ui { assertNull(VaultTransferOwner.reserve(f.session, f.scope) { true }) }
+        assertFalse(f.controller!!.task.isCompleted)
+        f.api.createGate!!.countDown(); f.join()
+        assertEquals(1, f.registrationCloses.get())
+    }
+    @Test fun authenticatedSessionSurvivesFormerPairingCodeDeadline() = Fixture().use { f ->
+        f.launch(); f.authenticate()
+        f.clockAdvance.addAndGet(180_001)
+        runBlocking { delay(1_100) }
+        f.ui {
+            assertNull(f.controller!!.pairingCode)
+            assertEquals(TransferProtocol.Phase.IDLE, f.controller!!.owner!!.phase)
+        }
+        assertFalse(f.controller!!.task.isCompleted)
     }
     @Test fun lockWhileWaitingForCodeSubmissionWakesSocketAndCannotReopenSession() = Fixture().use { f ->
         f.launch(); f.challenge(); assertEquals("PAKE_A", f.receive()["type"]!!.jsonPrimitive.content)

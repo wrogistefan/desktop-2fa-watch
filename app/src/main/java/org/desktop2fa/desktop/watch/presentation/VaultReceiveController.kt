@@ -32,6 +32,7 @@ internal class VaultReceiveController private constructor(
         private set
     private val resources = Resources(TransferWifiLease(wifiPort, now), TransferStartupSocket(now))
     private var stopped = false
+    private var codeExpiry: Job? = null
     lateinit var task: Job
         private set
 
@@ -39,6 +40,7 @@ internal class VaultReceiveController private constructor(
     fun hideCode() { pairingCode?.fill('\u0000'); pairingCode = null }
     fun stop() {
         stopped = true
+        codeExpiry?.cancel(); codeExpiry = null
         hideCode(); pairing.close(); reservation.close(); resources.requestStop()
     }
     private fun guard() {
@@ -91,6 +93,11 @@ internal class VaultReceiveController private constructor(
                 val code = pairing.issue()
                 pairingCode = code.display()
                 phase = Phase.PAIRING
+                // Native work may block on the worker. The UI deadline must remain independent.
+                codeExpiry = launch {
+                    while (now() < code.deadline) delay((code.deadline - now()).coerceIn(1, 1_000))
+                    stop()
+                }
                 val native = TransferNativeChannel(nativeApi, sid, wid, began, code.displayedAt, now)
                 resources.native = native
                 var token = native.channelToken()
@@ -110,7 +117,10 @@ internal class VaultReceiveController private constructor(
                     guard()
                     val channel = VaultTransferChannel(requireNotNull(owner), native, token, now, { action ->
                         if (stopped) false else networkAction(action)
-                    }, ui, onAuthenticated = { hideCode(); code.destroy() })
+                    }, ui, onAuthenticated = {
+                        codeExpiry?.cancel(); codeExpiry = null
+                        hideCode(); code.destroy()
+                    })
                     resources.channel = channel
                     phase = Phase.CHANNEL
                     val result = channel.run(requireNotNull(resources.socket))

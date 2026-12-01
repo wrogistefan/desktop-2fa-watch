@@ -20,6 +20,12 @@ Authentication clears both the display and pairing owner. No code, owner or
 pending account is saved in Android state. Only the external pairing screen's
 used-attempt count may survive recreation; no automatic PAKE retry occurs.
 
+A UI-owned child job enforces the original three-minute code deadline even
+while a native call blocks its worker. Expiration hides the display, destroys
+the code and logically stops reception; the reservation stays held until the
+worker joins and physical cleanup succeeds. Full guarded authentication cancels
+this code-only timer so the established session keeps its original session budget.
+
 After authenticated disconnect, the joined socket must report physical closure
 before fresh TLS is reserved. The same Wi-Fi lease and original SID/WID/session
 cutoff remain. Native reservation enforces at most two attempts; the controller
