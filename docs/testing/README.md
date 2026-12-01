@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [pairing-screen owner checks](pairing-screen-2026-12-01.md) cover the internal
+three-attempt budget and code lifetime, separately from future UI/native checks.
+
 The [receiverDebug packaging checks](receiver-debug-2026-11-30.md) distinguish
 the explicitly network-enabled synthetic build from ordinary offline APKs.
 
