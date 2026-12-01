@@ -337,3 +337,7 @@ The 2026-12-01 scheduling change was parsed with PyYAML BaseLoader: all four
 workflow job trees, permission maps and native path filters matched the prior
 version exactly; PR/main/dispatch/concurrency invariants and git diff --check
 passed. Hosted CI must still verify the scheduling commit itself.
+
+Internal account preview: [component/caller contract](transfer/review-ui-v1.md).
+It is not routed from MainActivity; later receiver integration must bind the exact
+candidate to the guarded owner and preserve Lock/inactivity rules.

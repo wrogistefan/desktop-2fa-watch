@@ -139,3 +139,6 @@ passing the required real-Wear/all-platform gate.
 - [Serialized session owner adapter](session-owner-v1.md): protocol-to-storage effects, lifecycle ownership, bounded output and process-wide receive lease; native/socket/UI caller remains pending.
 
 - [Optional native app build](native-app-build.md): explicitly enabled pinned JNI packaging, default-off offline app and artifact guards; no network/runtime receiver is enabled.
+
+- [Internal review component](review-ui-v1.md) (#103): secret-free complete account
+  metadata, add/skip decisions and explicit callbacks; app routing remains pending.

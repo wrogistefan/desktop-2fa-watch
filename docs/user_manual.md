@@ -240,3 +240,8 @@ made. If main is missing but migration files remain, creating a new empty vault
 is disabled. An unreadable copy or wrong password leaves all files unchanged.
 The activation screen is experimental receiver-build-only; ordinary builds do
 not expose it. See [activation/recovery details](transfer/activation-v1.md).
+
+The transfer account-preview screen is currently an internal development component,
+not an available receive flow. It shows incoming names, TOTP parameters and add/skip
+decisions without keys or codes. Existing accounts keep their names. Full receiver
+and device acceptance remain pending.

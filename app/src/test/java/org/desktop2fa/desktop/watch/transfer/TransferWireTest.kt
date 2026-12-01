@@ -70,7 +70,7 @@ class TransferWireTest {
         val receipt = TransferReceipt(id, sha, listOf(id), emptyList())
         for (saved in listOf(false, true)) {
             val payload = if (saved) TransferWire.result(TransferCommitResult.Saved(receipt, null, false))
-                else TransferWire.review(TransferAdditionCandidate(org.desktop2fa.desktop.watch.model.VaultData(2), emptyList(), receipt))
+                else TransferWire.review(TransferAdditionCandidate(org.desktop2fa.desktop.watch.model.VaultData(2), emptyList(), receipt, emptyList()))
             val value = Json.parseToJsonElement(payload.decodeToString()).jsonObject
             assertEquals(setOf("v", "type", "transfer_id", "offer_sha256", "added_item_ids", "skipped_item_ids"), value.keys)
             assertEquals(if (saved) "RESULT" else "REVIEW", value["type"]!!.jsonPrimitive.content)
