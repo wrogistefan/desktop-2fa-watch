@@ -20,6 +20,8 @@ are separate version spaces.
   platform startup and app entry point remain pending.
 - [Single receive reservation](receive-reservation-v1.md): reserve before TCP,
   bind SID after CHALLENGE and retain one slot until physical cleanup completes.
+- [Explicit Wi-Fi lease](wifi-lease-v1.md): one network, guarded unconnected-socket
+  binding, cancellation and retained unregister failures; app invocation pending.
 
 The [2026-11-30 native lifecycle checkpoint](../testing/transfer-native-lifecycle-2026-11-30.md)
 records the close_notify/pending-write/product-binding corrections and the

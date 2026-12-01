@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [Wi-Fi lease checks](transfer-wifi-lease-2026-11-30.md) cover scripted network
+ownership and Android adapter compilation, separately from actual Wi-Fi tests.
+
 The [receive reservation checks](transfer-reservation-2026-11-30.md) cover one
 slot before SID, delayed binding, stale ownership and Android Main cancellation.
 

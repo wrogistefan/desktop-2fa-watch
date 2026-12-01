@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   post-merge checks and manual dispatch. Supersede obsolete runs per PR/workflow
   and avoid duplicate feature-push/PR executions.
 
+### Explicit transfer Wi-Fi ownership
+
+- Add an internal one-network lease and Android adapter with fixed acquisition
+  deadline, guarded socket binding, terminal loss/replacement and retryable
+  registration cleanup. Ordinary app permissions and entry points are unchanged.
+
 ### Receive reservation before startup
 
 - Reserve one process-wide receive slot before TCP knows SID, bind it once after
