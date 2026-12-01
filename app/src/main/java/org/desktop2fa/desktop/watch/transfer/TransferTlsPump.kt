@@ -41,8 +41,9 @@ internal class TransferTlsPump(
         if (authenticated) readDeadline() else Long.MAX_VALUE)
     private fun fail(): Nothing {
         // An obsolete pump must never close a replacement channel's native owner.
-        if (native.channelToken() === token) native.close()
-        close(); throw TransferPumpFailure()
+        try { if (native.channelToken() === token) native.close() }
+        finally { close() } // Dispose channel buffers even when a fatal VM/provider Error propagates.
+        throw TransferPumpFailure()
     }
     private fun guard() {
         if (native.channelToken() !== token) { close(); throw TransferNativeStaleChannel() }
@@ -72,6 +73,8 @@ internal class TransferTlsPump(
         incoming?.fill(0); incoming = null; outgoing?.fill(0); outgoing = null
         pendingWrite = 0; writeDeadline = Long.MAX_VALUE
     }
+    // WANT_READ from a pending write must still admit TLS records with a decoded frame waiting.
+    // The pinned native input BIO is separately capped at 65536 bytes (core.cc d2fa_tls_feed).
     fun canReceiveNetwork() = !closed && (incoming == null || pendingWrite != 0)
     fun receiveNetwork(data: ByteArray) = operation {
         if (data.size !in 1..16384 || !canReceiveNetwork()) fail()
@@ -99,7 +102,7 @@ internal class TransferTlsPump(
         true
     }
     private fun drain(): Boolean {
-        if (!needsDrain || wire.size >= 8) return false
+        if (!needsDrain || wire.size >= MAX_WIRE_CHUNKS) return false
         val data = native.drain(token)
         if (data.isEmpty()) { needsDrain = false; return false }
         wire.addLast(ByteBuffer.wrap(data))
@@ -132,7 +135,8 @@ internal class TransferTlsPump(
     }
     private fun write(): Boolean {
         val packet = outgoing ?: return false
-        if (wire.size >= 6 || needsDrain) return false
+        // Stop application writes two chunks below the hard cap to leave TLS drain headroom.
+        if (wire.size >= MAX_WIRE_CHUNKS - 2 || needsDrain) return false
         if (pendingWrite != 0) {
             val count = native.retryWrite(token)
             needsDrain = true
@@ -173,6 +177,7 @@ internal class TransferTlsPump(
                     val data = native.read(token)
                     needsDrain = true
                     progress = true
+                    // Retry only after new network input or pending-write completion, never spin on empty reads.
                     if (data.isEmpty()) wantRead = false
                     else { plain = data; plainOffset = 0; progress = true }
                 }
@@ -183,4 +188,5 @@ internal class TransferTlsPump(
         }
         changed
     }
+    private companion object { const val MAX_WIRE_CHUNKS = 8 }
 }
