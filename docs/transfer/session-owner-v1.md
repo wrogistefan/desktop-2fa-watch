@@ -53,3 +53,11 @@ local idle expiry, bounded output, scope cancellation and resource-lease release
 These do not establish real Android lifecycle, power-loss durability, Wi-Fi
 routing or paired Desktop behavior. Those remain final acceptance tests.
 No Desktop repository/application, KDF or vault format is changed here.
+
+The internal [channel/session link](channel-session-link-v1.md) now implements
+one bounded socket/native handoff, guarded typed input and completed output
+before normal closure. Non-secret StateFlow metadata separates heartbeat wakes
+from complete-frame read cutoffs. The observer stays active after protocol
+termination until transport acknowledgment so Lock can still abort terminal
+output. Old CloseChannel commands are discarded before replacement authentication.
+Platform startup, UI entry and final receiver acceptance remain pending.

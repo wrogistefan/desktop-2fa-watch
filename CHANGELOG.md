@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Transfer channel/session integration
+
+- Link one internal socket/native channel to the serialized transfer session,
+  with guarded input, arrival-based deadlines, completed output before normal
+  closure and immediate Lock abort. Join cancellation and retain the receive
+  lease until final resource acknowledgment. No receiver UI/permission is added.
+
 ### Transfer TLS framing and socket worker
 
 - Add bounded authenticated framing, partial SocketChannel I/O, fixed deadlines,

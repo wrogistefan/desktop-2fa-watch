@@ -12,6 +12,9 @@ are separate version spaces.
   stale channel tokens, pending writes and bounded reconnect; socket/UI wiring pending.
 - [TLS framing/socket worker](tls-pump-v1.md): bounded framing, partial I/O,
   absolute deadlines and joined cancellation; receiver wiring remains pending.
+- [Channel/session link](channel-session-link-v1.md): guarded typed input,
+  consent/storage effects, timed output and Lock-prioritized joined cleanup;
+  platform startup and app entry point remain pending.
 
 The [2026-11-30 native lifecycle checkpoint](../testing/transfer-native-lifecycle-2026-11-30.md)
 records the close_notify/pending-write/product-binding corrections and the

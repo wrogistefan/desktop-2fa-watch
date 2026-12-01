@@ -89,6 +89,26 @@ class VaultTransferOwnerTest {
         repeat(2) { f.status(batch); f.phase(TransferProtocol.Phase.SAVED); assertEquals("RESULT", f.type()) }
         assertEquals(2, f.storage.statusReads); assertEquals(1, f.storage.writes)
     }
+    @Test fun replacementDropsAnUnconsumedOldCloseAndPublishesSchedulingMetadata() = Fixture().use { f ->
+        val owner = f.open(); f.ready()
+        f.ui { owner.disconnected() }
+        assertEquals(TransferProtocol.Phase.DISCONNECTED, owner.transportState.value.phase)
+        f.ui { owner.authenticated() }
+        assertEquals("HELLO", f.type())
+        assertEquals(TransferProtocol.Phase.READY, owner.transportState.value.phase)
+        assertEquals(15_000L, owner.transportState.value.frameReadDeadline)
+        f.ui { owner.close() }
+        assertEquals(TransferProtocol.Phase.CLOSED, owner.transportState.value.phase)
+        assertNull(owner.transportState.value.nextWake)
+    }
+    @Test fun lockStillAbortsTransportWhileTerminalMessagesAreWaitingToFlush() = Fixture().use { f ->
+        val owner = f.open(); f.ready()
+        f.ui { owner.cancel() }
+        assertEquals(TransferProtocol.Phase.CLOSED, owner.transportState.value.phase)
+        assertFalse(owner.transportState.value.abortChannel)
+        f.ui { f.session.lock() }
+        runBlocking { withTimeout(5_000) { while (!owner.transportState.value.abortChannel) delay(1) } }
+    }
     @Test fun blockedWriterDoesNotBlockHeartbeatOrTooLateCancel() = Fixture().use { f ->
         val owner = f.open(); val candidate = f.review(); val gate = Gate(); f.storage.atSave = { gate.block() }
         f.ui { owner.approve(candidate) }; gate.await()

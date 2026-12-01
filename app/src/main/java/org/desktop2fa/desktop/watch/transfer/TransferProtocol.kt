@@ -33,6 +33,7 @@ internal class TransferProtocol(
     private val sessionDeadline: Long,
     private val now: () -> Long,
 ) {
+    // All transitions/timestamp observations are serialized by the UI owner, never called by I/O workers.
     enum class Phase { NEW, READY, IDLE, LOOKUP, PREPARING, REVIEW, SAVING, SAVED, DISCONNECTED, CLOSED }
     var phase = Phase.NEW
         private set
@@ -48,6 +49,7 @@ internal class TransferProtocol(
     private var reviewDeadline = Long.MAX_VALUE
     private var nextPing = Long.MAX_VALUE
     private var cancelRequested = false
+    private var lastInboundAt = -1L
 
     init { require(sessionIdPattern.matches(sessionId)) }
     companion object { private val sessionIdPattern = Regex("[0-9a-f]{32}") }
@@ -57,6 +59,18 @@ internal class TransferProtocol(
         Phase.NEW, Phase.DISCONNECTED -> sessionDeadline
         else -> minOf(sessionDeadline, receiveDeadline, reviewDeadline, nextPing)
     }
+    /** Socket read cutoff excludes the heartbeat wakeup; partial bytes never renew it. */
+    fun frameReadDeadline(): Long = when (phase) {
+        Phase.NEW, Phase.DISCONNECTED, Phase.CLOSED -> sessionDeadline
+        else -> minOf(sessionDeadline, receiveDeadline, reviewDeadline)
+    }
+    private fun inboundTime(at: Long): Boolean {
+        if (at < 0 || at < lastInboundAt || at > now()) return false
+        lastInboundAt = at
+        return true
+    }
+    private fun readCutoff(at: Long, budget: Long) = minOf(sessionDeadline,
+        if (at > Long.MAX_VALUE - budget) Long.MAX_VALUE else at + budget)
     private fun send(bytes: ByteArray) = TransferEffect.Send(bytes)
     private fun finish(code: TransferError? = null): List<TransferEffect> {
         if (phase == Phase.CLOSED) return emptyList()
@@ -76,31 +90,36 @@ internal class TransferProtocol(
         if (phase !in setOf(Phase.NEW, Phase.DISCONNECTED) && now() >= receiveDeadline) return disconnected()
         return null
     }
-    fun authenticated(): List<TransferEffect> {
+    fun authenticated(at: Long = now()): List<TransferEffect> {
         expired()?.let { return it }
+        if (!inboundTime(at)) return finish(TransferError.INVALID_MESSAGE)
         if (phase != Phase.NEW && phase != Phase.DISCONNECTED) return finish(TransferError.INVALID_MESSAGE)
         statusRequired = resumed
         resumed = true
         phase = Phase.READY
-        receiveDeadline = now() + 15_000
+        receiveDeadline = readCutoff(at, 15_000)
+        if (now() >= receiveDeadline) return disconnected()
         return listOf(send(TransferWire.hello(sessionId)))
     }
     private fun bind(id: String, digest: String): Boolean {
         if (boundId == null) { boundId = id; boundDigest = digest; return true }
         return boundId == id && boundDigest == digest
     }
-    fun receive(message: TransferPeerMessage): List<TransferEffect> {
+    fun receive(message: TransferPeerMessage, at: Long = now()): List<TransferEffect> {
         expired()?.let { return it }
         if (phase in setOf(Phase.NEW, Phase.DISCONNECTED, Phase.CLOSED)) return emptyList()
+        if (!inboundTime(at)) return finish(TransferError.INVALID_MESSAGE)
         if (phase == Phase.READY) {
             if (message !is TransferPeerMessage.Ready || message.sessionId != sessionId)
                 return finish(TransferError.INVALID_MESSAGE)
-            phase = Phase.IDLE; receiveDeadline = now() + 15_000
+            phase = Phase.IDLE; receiveDeadline = readCutoff(at, 15_000)
+            if (now() >= receiveDeadline) return disconnected()
             return emptyList()
         }
         if (message is TransferPeerMessage.Ready) return finish(TransferError.INVALID_MESSAGE)
         if (message is TransferPeerMessage.Error) return finish()
-        receiveDeadline = now() + if (phase == Phase.REVIEW) 30_000 else 15_000
+        receiveDeadline = readCutoff(at, if (phase == Phase.REVIEW) 30_000 else 15_000)
+        if (now() >= receiveDeadline) return disconnected()
         if (message === TransferPeerMessage.Ping) return listOf(send(TransferWire.pong()))
         if (message === TransferPeerMessage.Pong) return emptyList()
         if (message is TransferPeerMessage.Cancel) {

@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [channel/session link checks](transfer-channel-session-link-2026-11-30.md)
+exercise actual protocol/session logic over JVM loopback with scripted crypto.
+
 The [TLS framing/socket worker checks](transfer-tls-pump-2026-11-30.md) distinguish
 scripted framing, real JNI host loopback and the pending synthetic device check.
 
