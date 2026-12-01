@@ -38,3 +38,13 @@ Executed build: `.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
 corrections. All final builds passed. The ordinary offline/no-native APK guard
 passed before installation. The new test is opt-in; no passing full lifecycle or
 network receiver result is inferred.
+
+## PR #88 review follow-up
+
+Fixture setup now reports fixed non-secret failures, handles a missing shell
+command descriptor explicitly and formats its nonce as unsigned decimal to keep
+the strict synthetic-directory allowlist. Polling is 100 ms and the 15-second
+comparison budget is named; the historical sample above used the earlier 25 ms
+polling and is not relabelled as a new measurement. Unknown asynchronous I/O
+state intentionally preserves the fixture. The public minimum-size AA parser
+marker remains synthetic and is not a measurement of secret entropy.
