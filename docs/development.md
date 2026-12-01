@@ -316,6 +316,19 @@ workflows retain their existing path filters and commands. Main pushes run the
 post-merge checks; a feature push without an open PR does not start another copy.
 Every workflow supports manual dispatch for branch diagnostics.
 
+Running Android CI on feature-to-feature PRs is intentional: checking only
+PRs targeting main would leave dependent stages unverified. For non-PR events
+the concurrency key deliberately retains full `github.ref`, including the ref
+namespace; replacing it with `ref_name` is a readability preference, not a fix.
+
+A green review check is not a finding-disposition report. Read the actual Kilo
+summary and inline threads before merge, including comments posted during a rerun.
+Each finding needs a code fix or an explicit evidence-backed rationale; deferred
+items need an issue and scope decision. Record source/check revisions and do not
+call an unmerged follow-up fixed on main. The owner requires explicit acceptance
+before merging the #101 follow-up, regardless of green checks. Its complete
+[inventory](testing/kilo-review-follow-up-2026-12-01.md) distinguishes those states.
+
 A newer run supersedes an obsolete run for the same PR/workflow (or main ref).
 This avoids simultaneous feature-push and PR duplicates; it does not change job
 commands, pinned dependencies, permissions, native test counts or acceptance

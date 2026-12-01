@@ -53,7 +53,7 @@ class TransferTlsPumpTest {
         val pump: TransferTlsPump
         init {
             native.start(token, "00001234".toByteArray())
-            native.pakeB(token, """{"v":1,"type":"PAKE_B","sid":"${"1".repeat(32)}","wid":"${"2".repeat(32)}","message":"${Base64.getEncoder().encodeToString(ByteArray(32))}"}""".toByteArray())
+            native.pakeB(token, """{"v":1,"type":"PAKE_B","sid":"${"1".repeat(32)}","wid":"${"2".repeat(32)}","message":"${Base64.getEncoder().encodeToString(ByteArray(32))}"}""".toByteArray(), receivedAt = time)
             native.step(token)
             pump = TransferTlsPump(native, token, { time }, { deadline })
         }

@@ -14,8 +14,9 @@ three-minute monotonic cutoffs; a native handshake also has a 15-second budget.
 For PAKE_B received from a socket, pass `readPairingFrame.receivedAt` into
 `pakeB`: reading the rest of the frame, parsing and native processing share that
 same budget with TLS. Future, pre-code and expired observations fail closed.
-The legacy no-timestamp call retains its immediate-processing behavior for
-existing in-memory harnesses; a network controller must use the observed time.
+The timestamp is mandatory in the Kotlin API; there is no no-timestamp overload
+or default to the later call time. In-memory synthetic peers explicitly pass
+their response-availability time and do not claim a socket observation.
 Native results are checked again before publication, so a slow successful call
 cannot bypass a cutoff. After first authentication, code expiry no longer ends
 the retained credential; original session expiry still does.

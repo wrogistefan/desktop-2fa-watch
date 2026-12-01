@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Kilo review reconciliation
+
+- Require an explicit locally observed first-byte timestamp at every native
+  PAKE_B call; update synthetic JVM, Android and host callers together.
+- Keep controller/reservation observation on the explicit UI dispatcher with
+  the original parent lifetime, make Stop publication explicit, and retain
+  failed transport-close handles for retry. Record every Kilo disposition from
+  PRs #82–#100 with evidence in the follow-up for #101.
+
 ### Pull-request CI scheduling
 
 - Run Android CI for every PR base, including dependent stages; keep main

@@ -56,9 +56,13 @@ class VaultReceiveControllerTest {
         fun now() = (System.nanoTime() - origin) / 1_000_000 + clockAdvance.get()
         val pairing = TransferPairingScreen(::now)
         val registrationCloses = AtomicInteger()
+        val wifiRequests = AtomicInteger()
+        var rejectNetworkGate = false
+        var expectedGateThread: Thread? = null
         var failUnregister = false
         val wifi = object : TransferWifiPort {
             override fun request(events: TransferWifiPort.Events): TransferWifiRegistration {
+                wifiRequests.incrementAndGet()
                 events.available(object : TransferWifiBinding { override fun bind(socket: java.net.Socket) {} })
                 return object : TransferWifiRegistration {
                     override fun close(): Boolean { registrationCloses.incrementAndGet(); return !failUnregister }
@@ -82,13 +86,16 @@ class VaultReceiveControllerTest {
         fun waitFor(condition: () -> Boolean) = runBlocking {
             withTimeout(5_000) { while (!condition()) delay(1) }
         }
-        fun launch() {
+        fun launch(receiveScope: CoroutineScope = scope, expectConnection: Boolean = true) {
             val endpoint = TransferSocketEndpoint.parse("127.0.0.1", (server.localAddress as InetSocketAddress).port)
-            controller = ui { VaultReceiveController.open(session, scope, endpoint, sid, ::now,
-                { session.activeVault != null }, { action -> if (session.activeVault == null) false else { action(); true } },
+            controller = ui { VaultReceiveController.open(session, receiveScope, endpoint, sid, ::now,
+                { session.activeVault != null }, { action ->
+                    expectedGateThread?.let { check(Thread.currentThread() === it) { "Synthetic UI gate thread" } }
+                    if (rejectNetworkGate || session.activeVault == null) false else { action(); true }
+                },
                 { factoryCalls.incrementAndGet(); api }, wifi, pairing, cleanup, ui, io) }
             assertNotNull(controller)
-            waitFor { server.accept()?.also { peer = it.apply { configureBlocking(false) } } != null }
+            if (expectConnection) waitFor { server.accept()?.also { peer = it.apply { configureBlocking(false) } } != null }
         }
         private fun exact(buffer: ByteBuffer, reading: Boolean) {
             val socket = requireNotNull(peer)
@@ -169,6 +176,20 @@ class VaultReceiveControllerTest {
         f.ui { assertNull(f.controller!!.pairingCode); assertEquals(0, f.pairing.usedAttempts) }
         assertEquals(0, f.api.creates.get()); assertEquals(0, f.factoryCalls.get())
         assertEquals(1, f.registrationCloses.get())
+    }
+    @Test fun rejectedEmptySessionGateStopsBeforeWifiSocketCodeOrNativeWork() = Fixture().use { f ->
+        f.rejectNetworkGate = true
+        f.launch(expectConnection = false); f.join()
+        assertEquals(0, f.wifiRequests.get()); assertEquals(0, f.factoryCalls.get())
+        assertEquals(0, f.api.creates.get()); assertNull(f.server.accept())
+        f.ui { assertNull(f.controller!!.pairingCode); assertEquals(0, f.pairing.usedAttempts) }
+    }
+    @Test fun receiveScopeWorkerDispatcherCannotMoveSessionGuardsOffUiAndRepeatedStopClosesOnce() = Fixture().use { f ->
+        f.expectedGateThread = f.ui { Thread.currentThread() }
+        f.launch(receiveScope = CoroutineScope(f.screenJob + f.io)); f.authenticate()
+        f.ui { f.controller!!.stop(); f.controller!!.stop() }; f.join()
+        assertEquals(1, f.registrationCloses.get())
+        f.ui { assertNull(f.controller!!.pairingCode); assertEquals(VaultReceiveController.Phase.CLOSED, f.controller!!.phase) }
     }
     @Test fun codeExpiresOnUiWhileNativeWorkerIsBlockedWithoutReleasingOwnershipEarly() = Fixture().use { f ->
         f.api.createGate = CountDownLatch(1)

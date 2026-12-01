@@ -193,7 +193,9 @@ fun main() {
                     put("v", 1); put("type", "PAKE_B"); put("sid", sid); put("wid", wid)
                     put("message", Base64.getEncoder().encodeToString(pointB))
                 }.toString().toByteArray()
-                try { owner.pakeB(token, pakeB) } finally { pakeB.fill(0) }
+                // In-memory peer: response is available now; there is no socket/read delay to account for.
+                val receivedAt = now()
+                try { owner.pakeB(token, pakeB, receivedAt) } finally { pakeB.fill(0) }
             } finally { pointA.fill(0); pointB.fill(0); pakeA.fill(0) }
             requirePass(NativeCore.tlsStart(bob) == 1)
             handshake(owner, token, bob); marker(owner, token, bob)

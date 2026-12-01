@@ -114,8 +114,10 @@ internal class TransferNativeChannel(
         } finally { code.fill(0) }
     }
 
-    /** receivedAt is a local first-byte observation, never a peer field. */
-    @Synchronized fun pakeB(channel: Any, payload: ByteArray, receivedAt: Long = now()) {
+    /** Required local first-byte observation, never peer data or the later parse/call time.
+     * In-memory synthetic peers explicitly pass the time their complete response becomes available.
+     */
+    @Synchronized fun pakeB(channel: Any, payload: ByteArray, receivedAt: Long) {
         guard(channel, Phase.WAIT_PAKE_B)
         val began = receivedAt
         if (began < codeDeadline - 180_000 || began > now() || now() >= boundedHandshake(began)) fail()

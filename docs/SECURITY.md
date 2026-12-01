@@ -1,5 +1,14 @@
 # Security Model
 
+The [Kilo reconciliation](testing/kilo-review-follow-up-2026-12-01.md) removes
+the native PAKE_B timestamp default: every caller must explicitly supply the
+original local first-byte observation. The network controller already forwards
+the startup reader's timestamp; parsing/native processing cannot restart its
+15-second budget. Synthetic in-memory peers identify their own response-availability
+time. Controller and reservation observation retain the caller parent Job but
+use the explicit UI dispatcher; failed transport closure retains its handles.
+No wire/vault format, cryptography, network permission or consent rule changes.
+
 An explicit receive attempt destroys only its own code; the external screen
 owner retains the same three-attempt budget and closes it on disposal. A stale
 Stop cannot affect the successor's code. Optional native API initialization now

@@ -1,5 +1,11 @@
 # Desktop Vault Compatibility
 
+The [Kilo follow-up for #101](testing/kilo-review-follow-up-2026-12-01.md)
+requires an explicit timestamp in the internal Watch Kotlin `pakeB` method.
+All repository JVM, Android instrumentation and native host harness callers
+are updated together. The JNI/C ABI, Desktop wire profile, vault formats and
+stored data are unchanged; no Desktop update or data migration is required.
+
 The owner-provided [transfer v0.3 profile](transfer/desktop-2fa-transfer-v0.3.md) is separate from vault-file compatibility and replaces the proposed E1/E2 wire/collision direction for future implementation. Its durable receipts require the [accepted Watch v2 storage design](transfer/vault-v2-proposal.md). Existing v1 files and their wire/storage rules remain unchanged. Watch can now
 read/write v2 snapshots, but no automatic migration or transfer receiver is added.
 See [v2 test evidence](testing/vault-v2-regressions.md).
