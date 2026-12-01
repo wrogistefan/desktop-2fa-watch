@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   post-merge checks and manual dispatch. Supersede obsolete runs per PR/workflow
   and avoid duplicate feature-push/PR executions.
 
+### Replacement channel integration
+
+- Wait for fresh guarded TLS before consuming replacement-channel output; old
+  disconnect metadata cannot abort its handshake. Detach UI callbacks after
+  joined completion and notify the UI when full authentication permits code disposal.
+
 ### Pairing startup deadline
 
 - Bound PAKE_B completion from its first locally observed prefix byte and carry

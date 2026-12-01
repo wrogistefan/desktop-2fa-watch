@@ -1,5 +1,12 @@
 # One channel linked to the serialized Watch session
 
+Replacement channels keep the old DISCONNECTED state from aborting their fresh
+native handshake, and the output consumer waits for guarded authentication before
+reading protocol output. The session owner then clears old CloseChannel effects
+and emits fresh HELLO. Lock/CLOSED still aborts immediately. Joined bridges detach
+input/authentication callbacks before process-owned cleanup can retain them.
+See the [replacement regression](../testing/transfer-channel-reconnect-2026-12-01.md).
+
 `VaultTransferChannel` connects one already-bound/connected socket and one native
 channel token to the existing `VaultTransferOwner`. It does not select a network,
 perform startup/PAKE, generate a code, acquire the receive lease or expose a UI
