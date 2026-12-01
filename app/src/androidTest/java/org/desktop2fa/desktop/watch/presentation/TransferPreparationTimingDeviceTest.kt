@@ -27,7 +27,8 @@ class TransferPreparationTimingDeviceTest {
             InstrumentationRegistry.getArguments().getString("d2faTransferTiming") == "synthetic")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val app = instrumentation.targetContext
-        val directory = File(app.cacheDir, "synthetic-restart-${System.nanoTime()}").apply { check(mkdir()) }
+        val directory = File(app.cacheDir, "synthetic-restart-${java.lang.Long.toUnsignedString(System.nanoTime())}")
+            .apply { check(mkdir()) { "Could not create fresh synthetic timing directory" } }
         val context = SyntheticWatchContext(app, directory)
         val wake = app.getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "desktop2fa:synthetic-transfer-timing")
@@ -41,7 +42,10 @@ class TransferPreparationTimingDeviceTest {
             Vault(VaultData(2)).saveNew(File(directory, "vault.d2fa"), PASSWORD)
             pending = false
             // Fixture encryption can outlast the screen timeout. Wake, but never dismiss device authentication.
-            ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_WAKEUP"))
+            val wakeCommand = checkNotNull(instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_WAKEUP")) {
+                "Synthetic wake command returned no descriptor"
+            }
+            ParcelFileDescriptor.AutoCloseInputStream(wakeCommand)
                 .use { it.readBytes() }
             val deviceLocked = app.getSystemService(KeyguardManager::class.java).isDeviceLocked
             instrumentation.sendStatus(0, Bundle().apply {
@@ -60,7 +64,7 @@ class TransferPreparationTimingDeviceTest {
                     host.onActivity { a -> idle = a.currentSession?.let { !it.operationPending && it.currentScreen != Screen.SPLASH } == true }
                     if (idle) return
                     check(SystemClock.elapsedRealtime() < cutoff) { "Synthetic session operation did not settle" }
-                    Thread.sleep(25)
+                    Thread.sleep(POLL_MILLIS)
                 }
             }
             awaitIdle()
@@ -94,8 +98,8 @@ class TransferPreparationTimingDeviceTest {
             }
             instrumentation.sendStatus(0, Bundle().apply {
                 putLong("d2faTransferPreparationMs", elapsed)
-                putLong("d2faTransferFrameBudgetMs", 15_000)
-                putBoolean("d2faTransferPreparationWithinBudget", elapsed < 15_000)
+                putLong("d2faTransferFrameBudgetMs", FRAME_BUDGET_MILLIS)
+                putBoolean("d2faTransferPreparationWithinBudget", elapsed < FRAME_BUDGET_MILLIS)
                 putBoolean("d2faSyntheticHostFocused", focused)
             })
         } finally {
@@ -106,12 +110,15 @@ class TransferPreparationTimingDeviceTest {
                     check(VaultSecurityManager.clearPassword(context))
                     Files.newDirectoryStream(directory.toPath()).use { files -> files.forEach { Files.delete(it) } }
                     Files.delete(directory.toPath())
-                } // Preserve a fixture if asynchronous I/O may still finish.
+                } // Null session means unknown I/O state: preserve the fixture rather than deleting uncertain data.
                 instrumentation.sendStatus(0, Bundle().apply { putBoolean("d2faSyntheticCleanupDeferred", pending) })
             } finally { if (wake.isHeld) wake.release() }
         }
     }
     companion object {
+        private const val POLL_MILLIS = 100L
+        private const val FRAME_BUDGET_MILLIS = 15_000L
+        // Public minimum-size parser marker; this fixture does not measure secret entropy.
         private const val PASSWORD = "Synthetic-Transfer-Timing-42!"
         private const val OFFER = """{"v":1,"type":"OFFER","transfer_id":"11111111111111111111111111111111","accounts":[{"item_id":"22222222222222222222222222222222","kind":"totp","issuer":"synthetic","account":"synthetic timing account","secret":"AA","algorithm":"SHA1","digits":6,"period":30}]}"""
     }
