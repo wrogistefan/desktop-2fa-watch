@@ -1,11 +1,14 @@
 name: Native transfer PoC
 on:
   push:
-    branches: ["feature/*", "main"]
+    branches: ["main"]
     paths: ["native/**", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferTlsPump.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketReactor.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketLifetime.kt", "app/src/androidTest/java/org/desktop2fa/desktop/watch/transfer/**", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferPreflight.kt", "app/src/main/java/org/desktop2fa/desktop/watch/common/StrictJsonText.kt", "app/src/transferNative/**", ".github/workflows/native-transfer.yml"]
   pull_request:
     paths: ["native/**", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferTlsPump.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketReactor.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketLifetime.kt", "app/src/androidTest/java/org/desktop2fa/desktop/watch/transfer/**", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferPreflight.kt", "app/src/main/java/org/desktop2fa/desktop/watch/common/StrictJsonText.kt", "app/src/transferNative/**", ".github/workflows/native-transfer.yml"]
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
