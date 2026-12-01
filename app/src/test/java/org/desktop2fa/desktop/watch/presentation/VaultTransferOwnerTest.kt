@@ -1,6 +1,7 @@
 package org.desktop2fa.desktop.watch.presentation
 
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.*
 import org.desktop2fa.desktop.watch.model.VaultData
 import org.desktop2fa.desktop.watch.transfer.*
@@ -294,6 +295,46 @@ class VaultTransferOwnerTest {
         assertEquals("VAULT_LOCKED", f.message()["code"]!!.jsonPrimitive.content)
         assertSame(TransferEffect.CloseChannel, f.next()); assertSame(TransferEffect.EndSession, f.next())
         assertNull(runBlocking { withTimeout(5_000) { owner.nextOutput() } })
+    }
+    @Test fun processCleanupKeepsActualRootReservationAfterScreenCancellationUntilRetrySucceeds() = Fixture().use { f ->
+        val reserved = f.reserve()
+        val processJob = SupervisorJob()
+        val cleanup = TransferCleanupOwner(CoroutineScope(processJob + f.ui), f.io)
+        val attempts = java.util.concurrent.atomic.AtomicInteger()
+        val resources = object : TransferCleanupResources {
+            override fun requestStop() {}
+            override suspend fun close() = attempts.incrementAndGet() > 1
+        }
+        val nextJob = SupervisorJob()
+        val nextScope = CoroutineScope(nextJob + f.ui)
+        val next = VaultSession(nextScope, Storage(), f.io)
+        try {
+            val ticket = f.ui {
+                reserved.close(); f.session.dispose()
+                requireNotNull(cleanup.adopt(resources) { reserved.transportClosed() })
+            }
+            runBlocking {
+                withTimeout(5_000) { cleanup.status.first { it == TransferCleanupOwner.Status.PENDING } }
+                f.job.cancelAndJoin()
+            }
+            f.ui { next.passwordInput = "Synthetic-Replacement-42!"; next.unlock() }
+            runBlocking { withTimeout(5_000) { while (f.ui { next.operationPending }) delay(1) } }
+            f.ui {
+                assertNull(VaultTransferOwner.reserve(next, nextScope) { true })
+                assertSame(ticket, cleanup.pendingTicket())
+                assertTrue(cleanup.retry(ticket))
+            }
+            runBlocking { withTimeout(5_000) { cleanup.status.first { it == TransferCleanupOwner.Status.IDLE } } }
+            f.ui {
+                val replacement = requireNotNull(VaultTransferOwner.reserve(next, nextScope) { true })
+                assertFalse(cleanup.retry(ticket))
+                replacement.transportClosed()
+            }
+            assertEquals(2, attempts.get())
+        } finally {
+            f.ui { next.dispose() }
+            runBlocking { processJob.cancelAndJoin(); nextJob.cancelAndJoin() }
+        }
     }
     @Test fun newActivityCannotAcquireLeaseUntilOldTransportAcknowledgesClosure() = Fixture().use { f ->
         val old = f.open(); f.ready(); f.ui { old.close() }

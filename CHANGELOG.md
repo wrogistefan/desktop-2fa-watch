@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   post-merge checks and manual dispatch. Supersede obsolete runs per PR/workflow
   and avoid duplicate feature-push/PR executions.
 
+### Process-owned receiver cleanup
+
+- Retain one failed cleanup record across screen destruction; retry only close
+  and UI acknowledgment, preserve the root reservation until complete and reject
+  stale/concurrent retries. Add a receiver-only physical lifecycle smoke fixture.
+
 ### Pairing-screen attempt budget
 
 - Add internal CSPRNG eight-digit code ownership with a fixed three-minute

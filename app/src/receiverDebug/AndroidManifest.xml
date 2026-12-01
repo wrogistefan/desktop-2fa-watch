@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <application android:label="2FA Receiver SYNTHETIC" tools:replace="android:label">
+        <activity android:name=".testing.SyntheticCleanupLifecycleActivity" android:exported="false" />
         <service android:name=".testing.SyntheticFullscreenIme"
             android:label="Synthetic test keyboard" android:exported="true"
             android:permission="android.permission.BIND_INPUT_METHOD">

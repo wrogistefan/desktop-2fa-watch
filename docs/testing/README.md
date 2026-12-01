@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [process cleanup checks](transfer-cleanup-owner-2026-12-01.md) cover retained
+failed-close records, actual root reservation and physical Activity replacement.
+
 The [pairing-screen owner checks](pairing-screen-2026-12-01.md) cover the internal
 three-attempt budget and code lifetime, separately from future UI/native checks.
 
