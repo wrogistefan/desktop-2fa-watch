@@ -78,7 +78,9 @@ internal class VaultTransferChannel(
             jobs += launch {
                 for (event in events) when (event) {
                     is Input.Authenticated -> {
-                        if (!networkAction { owner.authenticated(event.at); acceptedAuthentication = true }) {
+                        val accepted = networkAction { owner.authenticated(event.at) }
+                        acceptedAuthentication = accepted && owner.phase != TransferProtocol.Phase.CLOSED
+                        if (!acceptedAuthentication) {
                             owner.close(); reactor.requestStop()
                         }
                     }
@@ -132,7 +134,9 @@ internal class VaultTransferChannel(
                 events.cancel(); writable.cancel(); written.cancel()
                 if (result == null) {
                     owner.close()
-                    withContext(Dispatchers.IO) { native.close() }
+                    withContext(Dispatchers.IO) {
+                        try { reactor.closeTransport() } finally { native.close() }
+                    }
                 }
             }
         }
