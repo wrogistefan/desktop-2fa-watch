@@ -10,6 +10,8 @@ are separate version spaces.
   direction/context checks and exact frame-boundary foundations; no receiver enabled.
 - [Native-channel worker](native-channel-v1.md): context ownership, full-TLS gates,
   stale channel tokens, pending writes and bounded reconnect; socket/UI wiring pending.
+- [TLS framing/socket worker](tls-pump-v1.md): bounded framing, partial I/O,
+  absolute deadlines and joined cancellation; receiver wiring remains pending.
 
 The [2026-11-30 native lifecycle checkpoint](../testing/transfer-native-lifecycle-2026-11-30.md)
 records the close_notify/pending-write/product-binding corrections and the

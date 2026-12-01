@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [TLS framing/socket worker checks](transfer-tls-pump-2026-11-30.md) distinguish
+scripted framing, real JNI host loopback and the pending synthetic device check.
+
 The [native-channel worker checks](transfer-native-channel-2026-11-30.md) cover
 scripted JNI lifecycle/deadline boundaries separately from real transport tests.
 

@@ -9,7 +9,8 @@ kotlin {
             repository.resolve("app/src/main/java"), repository.resolve("app/src/transferNative/kotlin"),
             repository.resolve("native/transfer/kotlin")))
         kotlin.include("**/NativeOwnerHostSmoke.kt", "**/TransferNativeChannel.kt", "**/TransferPreflight.kt",
-            "**/StrictJsonText.kt", "**/WatchTransferNativeApi.kt", "**/NativeCore.kt")
+            "**/StrictJsonText.kt", "**/WatchTransferNativeApi.kt", "**/NativeCore.kt", "**/TransferTlsPump.kt",
+            "**/TransferSocketReactor.kt")
     }
 }
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
