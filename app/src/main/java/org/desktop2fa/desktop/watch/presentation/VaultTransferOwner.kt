@@ -29,6 +29,7 @@ internal class VaultTransferOwner private constructor(
     private val protocol: TransferProtocol,
     scope: CoroutineScope,
     private val checkDeadline: () -> Boolean,
+    private val reservation: Reservation,
 ) {
     private val output = Channel<TransferEffect>(16)
     private var pending: TransferEffect? = null
@@ -55,7 +56,8 @@ internal class VaultTransferOwner private constructor(
     suspend fun nextOutput(): TransferEffect? = output.receiveCatching().getOrNull()
     private fun guard(): Boolean {
         val error = session.transferOwnerError(token)
-        if (!session.acceptsUiToken(uiToken) || !checkDeadline() || error != null) {
+        if (!reservation.owns(this) || !session.acceptsUiToken(uiToken) || !checkDeadline() || error != null) {
+            reservation.invalidate()
             abortChannel = true
             if (!ended) execute(if (error == TransferError.STORAGE_ERROR) protocol.invalid(error) else protocol.locked())
             else mutableTransportState.value = snapshot()
@@ -92,6 +94,7 @@ internal class VaultTransferOwner private constructor(
         if (!ended) execute(protocol.disconnected()) else mutableTransportState.value = snapshot()
     }
     fun close() {
+        reservation.invalidate()
         abortChannel = true
         if (!ended) execute(protocol.locked()) else mutableTransportState.value = snapshot()
     }
@@ -172,22 +175,106 @@ internal class VaultTransferOwner private constructor(
     }
     /** Call only after closing native contexts, socket and network callbacks. UI dispatcher only. */
     fun transportClosed() {
+        reservation.transportClosed()
+    }
+    private fun finishTransportClosed() {
         if (released) return
-        close(); observer.cancel(); released = true
-        if (active === this) active = null
+        // Reservation.transportClosed already performed logical close; this private step only joins accounting.
+        observer.cancel(); released = true
+    }
+
+    /** One UI-owned slot from explicit receive consent through final transport cleanup, even before SID exists. */
+    internal class Reservation internal constructor(
+        private val session: VaultSession,
+        private val token: Any,
+        private val uiToken: Any,
+        private val scope: CoroutineScope,
+        private val checkDeadline: () -> Boolean,
+    ) {
+        private var owner: VaultTransferOwner? = null
+        private var closed = false
+        private var released = false
+        private val mutableInvalidated = MutableStateFlow(false)
+        val invalidated = mutableInvalidated.asStateFlow()
+        private var observer: Job? = null
+
+        internal fun start(): Boolean {
+            if (observer != null || !canBind()) return false
+            // canBind was checked above; the synchronous StateFlow check also catches cancellation during launch.
+            // Self-cancellation/finally close is intentional and idempotent, including before first dispatch.
+            observer = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                try { session.transferChanges.collect { canBind() } }
+                finally { if (owner == null) close() }
+            }
+            return canBind()
+        }
+        private fun canBind(): Boolean {
+            if (owner != null) return false
+            if (closed || released || active !== this || scope.coroutineContext[Job]?.isActive == false ||
+                !session.acceptsUiToken(uiToken) || !checkDeadline() || session.transferOwnerError(token) != null) {
+                close(); return false
+            }
+            return true
+        }
+        internal fun owns(value: VaultTransferOwner): Boolean =
+            active === this && owner === value && !closed && !released
+        internal fun invalidate() {
+            if (!closed) { closed = true; mutableInvalidated.value = true }
+        }
+
+        /** Strict startup validation precedes this call. Binding is not native authentication. */
+        fun bind(sessionId: String, sessionDeadline: Long, now: () -> Long): VaultTransferOwner? {
+            if (!canBind()) return null
+            return bindPrepared(TransferProtocol(sessionId, sessionDeadline, now))
+        }
+        internal fun bindPrepared(protocol: TransferProtocol): VaultTransferOwner? {
+            // TransferProtocol's constructor has already validated the immutable SID.
+            if (!canBind()) return null
+            val bound = VaultTransferOwner(session, token, uiToken, protocol, scope, checkDeadline, this)
+            owner = bound // Transfer observation before canceling the pre-SID observer.
+            observer?.cancel()
+            // Cancellation can race with the previous check: invalidate now, then acknowledge physical close later.
+            if (scope.coroutineContext[Job]?.isActive == false) { bound.close(); return null }
+            bound.observer.start()
+            if (!owns(bound) || scope.coroutineContext[Job]?.isActive == false) { bound.close(); return null }
+            return bound
+        }
+        /** Logical invalidation only. Physical resource cleanup must still acknowledge transportClosed. */
+        fun close() {
+            val first = !closed
+            invalidate()
+            val bound = owner
+            if (bound != null) bound.close()
+            else if (first) { session.cancelTransfer(token); observer?.cancel() }
+        }
+        /** Only after all startup/native/socket/network workers and resources have closed, on UI. */
+        fun transportClosed() {
+            if (released) return
+            close(); owner?.finishTransportClosed(); observer?.cancel(); released = true
+            if (active === this) active = null
+        }
     }
     companion object {
         // Android's UI dispatcher serializes acquisition/release across Activity instances.
-        private var active: VaultTransferOwner? = null
+        private var active: Reservation? = null
+        fun reserve(session: VaultSession, scope: CoroutineScope, checkDeadline: () -> Boolean): Reservation? {
+            if (active != null || scope.coroutineContext[Job]?.isActive == false || !checkDeadline()) return null
+            val token = session.beginTransfer() ?: return null
+            val reserved = Reservation(session, token, session.uiToken(), scope, checkDeadline)
+            active = reserved
+            return try {
+                if (reserved.start()) reserved else { reserved.transportClosed(); null }
+            } catch (failure: Exception) { reserved.transportClosed(); throw failure }
+        }
         fun open(session: VaultSession, scope: CoroutineScope, sessionId: String, sessionDeadline: Long,
             now: () -> Long, checkDeadline: () -> Boolean): VaultTransferOwner? {
             if (active != null || scope.coroutineContext[Job]?.isActive == false || !checkDeadline()) return null
             val protocol = TransferProtocol(sessionId, sessionDeadline, now) // Validate before acquiring the draft.
-            val token = session.beginTransfer() ?: return null
-            return VaultTransferOwner(session, token, session.uiToken(),
-                protocol, scope, checkDeadline).also {
-                active = it; it.observer.start()
-            }
+            val reserved = reserve(session, scope, checkDeadline) ?: return null
+            // Known-SID convenience owns no startup resources; production startup reserves before TCP.
+            var bound: VaultTransferOwner? = null
+            try { bound = reserved.bindPrepared(protocol); return bound }
+            finally { if (bound == null) reserved.transportClosed() }
         }
     }
 }

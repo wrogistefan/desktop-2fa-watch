@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [receive reservation checks](transfer-reservation-2026-11-30.md) cover one
+slot before SID, delayed binding, stale ownership and Android Main cancellation.
+
 The [foreground OFFER preparation sample](transfer-preparation-timing-2026-11-30.md)
 records one real Watch timing without treating it as full receiver acceptance.
 

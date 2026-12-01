@@ -50,6 +50,7 @@ class VaultTransferOwnerTest {
         val storage = Storage(); val session = VaultSession(scope, storage, io)
         var time = 0L
         var owner: VaultTransferOwner? = null
+        var reservation: VaultTransferOwner.Reservation? = null
         fun <T> ui(action: () -> T): T = runBlocking { withContext(ui) { action() } }
         fun idle() = runBlocking { withTimeout(5_000) { while (ui { session.operationPending }) delay(1) } }
         fun open(): VaultTransferOwner {
@@ -59,6 +60,17 @@ class VaultTransferOwnerTest {
                     if (time >= 60_000) { session.lock(); false } else true
                 }).also { owner = it }
             }
+        }
+        fun reserve(): VaultTransferOwner.Reservation {
+            ui { session.passwordInput = "Synthetic-Owner-42!"; session.unlock() }; idle()
+            return ui {
+                requireNotNull(VaultTransferOwner.reserve(session, scope) {
+                    if (time >= 60_000) { session.lock(); false } else true
+                }).also { reservation = it }
+            }
+        }
+        fun invalidated() = runBlocking {
+            withTimeout(5_000) { while (!requireNotNull(reservation).invalidated.value) delay(1) }
         }
         fun phase(phase: TransferProtocol.Phase) = runBlocking {
             withTimeout(5_000) { while (ui { owner!!.phase != phase }) delay(1) }
@@ -78,7 +90,7 @@ class VaultTransferOwnerTest {
             ui { owner!!.receive("""{"v":1,"type":"STATUS","transfer_id":"${batch.transferId}","offer_sha256":"${batch.sha256}"}""".toByteArray()) }
         }
         override fun close() {
-            ui { owner?.transportClosed(); session.dispose() }
+            ui { owner?.transportClosed(); reservation?.transportClosed(); session.dispose() }
             runBlocking { withTimeout(5_000) { job.cancelAndJoin() } }; io.close(); ui.close()
         }
     }
@@ -88,6 +100,110 @@ class VaultTransferOwnerTest {
         assertEquals("RESULT", f.type()); assertEquals(1, f.storage.writes)
         repeat(2) { f.status(batch); f.phase(TransferProtocol.Phase.SAVED); assertEquals("RESULT", f.type()) }
         assertEquals(2, f.storage.statusReads); assertEquals(1, f.storage.writes)
+    }
+    @Test fun preSidReservationBlocksOtherReservationsAndKnownSidOpenUntilCleanupAcknowledgment() = Fixture().use { f ->
+        val reserved = f.reserve()
+        f.ui {
+            assertNull(VaultTransferOwner.reserve(f.session, f.scope) { true })
+            assertNull(VaultTransferOwner.open(f.session, f.scope, sid, 900_000, { f.time }) { true })
+            reserved.close(); assertTrue(reserved.invalidated.value)
+            assertNull(VaultTransferOwner.reserve(f.session, f.scope) { true })
+            reserved.transportClosed()
+            val replacement = requireNotNull(VaultTransferOwner.reserve(f.session, f.scope) { true })
+            f.reservation = replacement
+            reserved.transportClosed(); reserved.close()
+            assertFalse(replacement.invalidated.value)
+        }
+    }
+    @Test fun bindingConsumesTheSameReservationOnlyOnceAndDoesNotAuthenticate() = Fixture().use { f ->
+        val reserved = f.reserve()
+        val owner = f.ui { requireNotNull(reserved.bind(sid, 900_000) { f.time }).also { f.owner = it } }
+        assertEquals(TransferProtocol.Phase.NEW, owner.transportState.value.phase)
+        f.ui {
+            assertNull(reserved.bind(sid, 900_000) { f.time })
+            assertNull(VaultTransferOwner.reserve(f.session, f.scope) { true })
+            owner.authenticated()
+        }
+        assertEquals("HELLO", f.type()); assertFalse(reserved.invalidated.value)
+    }
+    @Test fun invalidSidCannotConsumeOrReleaseALiveReservation() = Fixture().use { f ->
+        val reserved = f.reserve()
+        f.ui {
+            try { reserved.bind("invalid", 900_000) { f.time }; fail() } catch (_: IllegalArgumentException) { }
+            assertFalse(reserved.invalidated.value)
+            assertNull(VaultTransferOwner.reserve(f.session, f.scope) { true })
+            f.owner = requireNotNull(reserved.bind(sid, 900_000) { f.time })
+        }
+    }
+    @Test fun lockBeforeChallengeInvalidatesTheReservationAndLateBindingFails() = Fixture().use { f ->
+        val reserved = f.reserve(); f.ui { f.session.lock() }; f.invalidated()
+        f.ui { assertNull(reserved.bind(sid, 900_000) { f.time }) }
+    }
+    @Test fun scopeCancellationBeforeChallengeStillRequiresResourceAcknowledgment() = Fixture().use { f ->
+        val reserved = f.reserve(); f.job.cancel()
+        runBlocking { withTimeout(5_000) { f.job.join() } }; f.invalidated()
+        val nextJob = SupervisorJob(); val nextScope = CoroutineScope(nextJob + f.ui)
+        val next = VaultSession(nextScope, Storage(), f.io)
+        var replacement: VaultTransferOwner.Reservation? = null
+        try {
+            f.ui { next.passwordInput = "Synthetic-Next-42!"; next.unlock() }
+            runBlocking { withTimeout(5_000) { while (f.ui { next.operationPending }) delay(1) } }
+            f.ui {
+                assertNull(reserved.bind(sid, 900_000) { f.time })
+                val premature = VaultTransferOwner.reserve(next, nextScope) { true }
+                try { assertNull(premature) } finally { premature?.transportClosed() }
+                reserved.transportClosed()
+                replacement = requireNotNull(VaultTransferOwner.reserve(next, nextScope) { true })
+            }
+        } finally {
+            f.ui { replacement?.transportClosed(); next.dispose() }
+            runBlocking { withTimeout(5_000) { nextJob.cancelAndJoin() } }
+        }
+    }
+    @Test fun disposalBeforeChallengeCannotBindOrRestoreAnOldSession() = Fixture().use { f ->
+        val reserved = f.reserve(); f.ui { f.session.dispose() }; f.invalidated()
+        f.ui { assertNull(reserved.bind(sid, 900_000) { f.time }) }
+    }
+    @Test fun bindingUsesTheOriginalStartDeadlineRatherThanTheLaterChallengeTime() = Fixture().use { f ->
+        val reserved = f.reserve()
+        f.ui {
+            f.time = 20_000
+            f.owner = requireNotNull(reserved.bind(sid, 30_000) { f.time })
+            assertEquals(30_000L, f.owner!!.nextDeadline())
+            f.owner!!.authenticated()
+            assertEquals(30_000L, f.owner!!.transportState.value.frameReadDeadline)
+        }
+        assertEquals("HELLO", f.type())
+        f.ui { f.time = 30_000; f.owner!!.tick() }
+        assertEquals(TransferProtocol.Phase.CLOSED, f.owner!!.transportState.value.phase)
+    }
+    @Test fun staleBoundOwnerCannotInvalidateOrReleaseTheReplacementReservation() = Fixture().use { f ->
+        val first = f.reserve()
+        val old = f.ui { requireNotNull(first.bind(sid, 900_000) { f.time }) }
+        f.ui {
+            old.transportClosed()
+            val next = requireNotNull(VaultTransferOwner.reserve(f.session, f.scope) { true })
+            f.reservation = next
+            f.owner = requireNotNull(next.bind(sid, 900_000) { f.time })
+            old.close(); old.authenticated(); old.transportClosed(); first.transportClosed()
+            assertFalse(next.invalidated.value)
+            f.owner!!.authenticated()
+        }
+        assertEquals("HELLO", f.type())
+    }
+    @Test fun lockedAndV1SessionsCannotReserveOrPoisonALaterWritableV2Reservation() = Fixture().use { f ->
+        f.ui { assertNull(VaultTransferOwner.reserve(f.session, f.scope) { true }) }
+        f.storage.current = Vault(VaultData())
+        f.ui { f.session.passwordInput = "Synthetic-Owner-42!"; f.session.unlock() }; f.idle()
+        f.ui { assertNull(VaultTransferOwner.reserve(f.session, f.scope) { true }); f.session.lock() }; f.idle()
+        f.storage.current = Vault(VaultData(2))
+        assertFalse(f.reserve().invalidated.value)
+    }
+    @Test fun expiredLocalInactivityBeforeChallengeCannotBindANewProtocol() = Fixture().use { f ->
+        val reserved = f.reserve()
+        f.ui { f.time = 60_000; assertNull(reserved.bind(sid, 900_000) { f.time }) }
+        assertTrue(reserved.invalidated.value)
+        assertNull(f.ui { f.session.activeVault })
     }
     @Test fun replacementDropsAnUnconsumedOldCloseAndPublishesSchedulingMetadata() = Fixture().use { f ->
         val owner = f.open(); f.ready()
