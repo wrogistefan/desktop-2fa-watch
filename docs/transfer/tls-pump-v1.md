@@ -6,6 +6,13 @@ body allocation and preserves coalesced plaintext for the next frame. A returned
 frame belongs to the caller. TLS input/output chunks remain at most 16 KiB;
 wire output retains at most eight chunks and application output one framed
 packet. Pending native writes are retried without replacing their bytes.
+Eight is the hard drain cap; application writes stop at six queued chunks to
+reserve two slots for TLS drain progress. A pending write may need TLS input
+even with a decoded frame waiting: the pinned native input BIO separately rejects
+more than 65536 queued bytes (`native/transfer/core.cc`, `d2fa_tls_feed`; the
+native core tests cover that cap). This permission is not an unbounded queue.
+Fatal VM/provider errors are not converted into recoverable stream failures;
+buffer disposal still runs in finally, without a memory-erasure guarantee.
 
 The protocol supplies an absolute monotonic read deadline, renewed only after a
 complete validated message. Partial headers, bodies, TLS records and socket

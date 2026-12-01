@@ -92,3 +92,25 @@ NOT RUN here. This does not authorize enabling reception of real secrets.
 The later isolated key-loss pass and final ADB disconnect are recorded in the
 [physical checkpoint](physical-transfer-pump-2026-11-30.md); they do not establish
 a full Keystore/KDF diagnosis or receiver/lifecycle acceptance.
+
+## PR #84 review follow-up — 2026-12-01
+
+Review requested clarification of input backpressure, wire queue limits, failure
+cleanup and timing/cancellation contracts. The pending-write exception in
+canReceiveNetwork is necessary for TLS WANT_READ; native core.cc d2fa_tls_feed
+separately caps the input BIO at 65536 bytes, with existing native core tests.
+Eight chunks is the hard wire-drain cap; application writes stop at six to
+reserve two slots. These limits and behavior are unchanged and now explicit.
+
+Pump fail now disposes channel buffers in finally even if native close propagates
+a fatal VM/provider Error. It does not catch all Throwable values or pretend
+that the process recovered. A synthetic fatal-provider regression checks error
+propagation and clearing of a borrowed wire buffer. Monotonic millisecond units,
+empty-read wakeups, failed-disconnect fail-closed behavior and cancellation before
+selector creation are documented in code.
+
+Command `.\gradlew.bat :app:testDebugUnitTest --tests '*TransferTlsPumpTest'
+--tests '*TransferSocketReactorTest' :app:assembleDebug --stacktrace` passed:
+19 cases, zero failures/errors/skips; fresh worktree build completed in 3m 34s.
+The ordinary offline/no-native APK guard and git diff --check passed. Hosted CI
+for this new review commit remains pending; no new native/device result is claimed.

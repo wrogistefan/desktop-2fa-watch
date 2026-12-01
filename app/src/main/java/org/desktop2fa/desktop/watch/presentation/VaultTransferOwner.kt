@@ -109,6 +109,7 @@ internal class VaultTransferOwner private constructor(
         for (effect in effects) when (effect) {
             is TransferEffect.Send, TransferEffect.CloseChannel -> emit(effect)
             TransferEffect.EndSession -> {
+                // Keep observing until physical transport acknowledgment so a late Lock can abort final output.
                 emit(effect); ended = true; pending = null; output.close()
             }
             is TransferEffect.Lookup, is TransferEffect.Prepare, is TransferEffect.Save -> {

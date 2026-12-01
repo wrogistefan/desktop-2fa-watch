@@ -19,6 +19,7 @@ class TransferTlsPumpTest {
         var wantWriteOnce = false
         var readClosed = false
         var disconnectResult = 1
+        var fatalClose = false
         override fun create(sid: ByteArray, wid: ByteArray, code: ByteArray) = 1L
         override fun message(handle: Long) = ByteArray(32)
         override fun finish(handle: Long, point: ByteArray) = 1
@@ -38,7 +39,10 @@ class TransferTlsPumpTest {
             outgoing.addLast(data.copyOf()); return data.size
         }
         override fun disconnect(handle: Long) = disconnectResult
-        override fun close(handle: Long) { incoming.forEach { it.fill(0) }; outgoing.forEach { it.fill(0) }; incoming.clear(); outgoing.clear() }
+        override fun close(handle: Long) {
+            if (fatalClose) throw AssertionError("Synthetic fatal provider close")
+            incoming.forEach { it.fill(0) }; outgoing.forEach { it.fill(0) }; incoming.clear(); outgoing.clear()
+        }
     }
     private class Fixture {
         var time = 0L
@@ -136,6 +140,18 @@ class TransferTlsPumpTest {
         f.time = 500; timeout { f.pump.advance() }
         val bytes = ByteArray(view.remaining()); view.get(bytes); assertTrue(bytes.all { it == 0.toByte() })
         f.native.close()
+    }
+    @Test fun fatalProviderCloseStillDisposesPumpBuffersWithoutPretendingRecovery() {
+        val f = Fixture()
+        f.pump.offerFrame(byteArrayOf(1, 2, 3), 500); f.pump.advance()
+        val borrowed = requireNotNull(f.pump.networkBuffer())
+        f.api.fatalClose = true
+        try { f.pump.receiveNetwork(ByteArray(0)); fail("Fatal synthetic provider error swallowed") }
+        catch (failure: AssertionError) { assertEquals("Synthetic fatal provider close", failure.message) }
+        assertTrue(f.pump.closed)
+        val cleared = ByteArray(borrowed.remaining()); borrowed.get(cleared)
+        assertTrue(cleared.all { it == 0.toByte() })
+        f.api.fatalClose = false; f.finish()
     }
 
     @Test fun theLargestAllowedIncomingAndOutgoingPayloadsRemainWhole() {

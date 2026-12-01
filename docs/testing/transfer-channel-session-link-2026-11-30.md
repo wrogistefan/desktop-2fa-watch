@@ -60,3 +60,26 @@ are recorded separately in the [worker report](transfer-tls-pump-2026-11-30.md).
 Actual Android bridge lifecycle, Wi-Fi/routing/permissions, paired Desktop and
 previous incomplete Keystore/KDF diagnosis remain NOT RUN for this change.
 No complete receiver or real-secret reception acceptance is claimed.
+
+## PR #85 review follow-up — 2026-12-01
+
+If setup/child failure prevents assigning a reactor result, the joined bridge now
+explicitly retries reactor transport closure before native closure. This covers
+error paths after a reactor has been retained, without interpreting a missing
+result as successful cleanup. Authentication is accepted only after the UI
+network guard returns true and the protocol owner remains open.
+
+The protocol is intentionally UI-serialized, including timestamp observations;
+I/O workers never call its transitions directly. The root observer intentionally
+remains until physical acknowledgment, because a later Lock must interrupt
+terminal output. Canceling it immediately on EndSession would remove that guard.
+Those contracts are now explicit in code.
+
+Focused command `.\gradlew.bat :app:testDebugUnitTest --tests
+'*VaultTransferChannelTest' --tests '*VaultTransferOwnerTest' --tests
+'*TransferProtocolTest' :app:assembleDebug --stacktrace` passed: 46 cases,
+zero failures/errors/skips, fresh worktree build in 2m 16s. Added cases exercise
+a guard that rejects after invoking its action and a throwing UI guard; the
+socket/native context must be closed before failure reaches the caller.
+The ordinary offline/no-native APK guard and git diff --check passed.
+Hosted exact-head CI remains required; no new JNI/device result is claimed.

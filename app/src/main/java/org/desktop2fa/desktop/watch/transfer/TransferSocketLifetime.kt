@@ -15,6 +15,7 @@ internal suspend fun TransferSocketReactor.runOwned(): TransferSocketReactor.Res
         try { awaitCancellation() } finally { requestStop() }
     }
     // Even cancellation before IO dispatch must enter run() and close the owned socket.
+    // With no selector yet, requestStop stores the flag; run observes it and reaches transport finally.
     try { withContext(NonCancellable + Dispatchers.IO) { run() } }
     finally {
         requestStop()

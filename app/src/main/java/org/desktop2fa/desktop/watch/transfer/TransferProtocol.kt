@@ -33,6 +33,7 @@ internal class TransferProtocol(
     private val sessionDeadline: Long,
     private val now: () -> Long,
 ) {
+    // All transitions/timestamp observations are serialized by the UI owner, never called by I/O workers.
     enum class Phase { NEW, READY, IDLE, LOOKUP, PREPARING, REVIEW, SAVING, SAVED, DISCONNECTED, CLOSED }
     var phase = Phase.NEW
         private set

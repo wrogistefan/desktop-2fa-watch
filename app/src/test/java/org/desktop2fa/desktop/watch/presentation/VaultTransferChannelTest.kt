@@ -72,6 +72,8 @@ class VaultTransferChannelTest {
         val owner: VaultTransferOwner
         var task: Deferred<VaultTransferChannel.Result>? = null
         lateinit var channel: VaultTransferChannel
+        var rejectAfterAction = false
+        var throwAfterAction = false
         fun <T> ui(action: () -> T): T = runBlocking { withContext(ui) { action() } }
         init {
             ui { session.passwordInput = "Synthetic-Channel-42!"; session.unlock() }
@@ -82,7 +84,11 @@ class VaultTransferChannelTest {
         }
         fun launch(cancelBeforeDispatch: Boolean = false) {
             channel = VaultTransferChannel(owner, native, token, ::now, { action ->
-                if (session.activeVault == null) false else { action(); true }
+                if (session.activeVault == null) false else {
+                    action()
+                    if (throwAfterAction) error("Synthetic UI guard failure")
+                    !rejectAfterAction
+                }
             }, ui)
             task = scope.async {
                 if (cancelBeforeDispatch) currentCoroutineContext().cancel()
@@ -172,6 +178,18 @@ class VaultTransferChannelTest {
         assertFalse(result.reconnectAllowed); assertTrue(f.native.cleanupFailed)
         f.ui { assertNull(VaultTransferOwner.open(f.session, f.scope, f.sid, 900_000, f::now) { true }) }
         assertTrue(f.native.close())
+    }
+    @Test fun rejectedAuthenticationCannotAuthorizeReconnectEvenIfGuardInvokedItsAction() = Fixture().use { f ->
+        f.rejectAfterAction = true; f.launch()
+        val result = f.result()
+        assertFalse(result.reconnectAllowed); assertTrue(result.transportClosed); assertTrue(result.credentialClosed)
+    }
+    @Test fun failingUiGuardStillClosesSocketAndNativeBeforeCallerObservesFailure() = Fixture().use { f ->
+        f.throwAfterAction = true; f.launch()
+        try { f.result(); fail("Synthetic UI failure swallowed") }
+        catch (failure: IllegalStateException) { assertEquals("Synthetic UI guard failure", failure.message) }
+        assertFalse(f.socket.isOpen)
+        assertEquals(TransferNativeChannel.Phase.CLOSED, f.native.phase)
     }
     companion object {
         private const val OFFER = """{"v":1,"type":"OFFER","transfer_id":"11111111111111111111111111111111","accounts":[{"item_id":"22222222222222222222222222222222","kind":"totp","issuer":"synthetic","account":"synthetic account","secret":"AA","algorithm":"SHA1","digits":6,"period":30}]}"""
