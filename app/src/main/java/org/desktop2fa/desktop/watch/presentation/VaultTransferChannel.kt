@@ -16,8 +16,9 @@ internal class VaultTransferChannel(
     private val native: TransferNativeChannel,
     private val token: Any,
     private val now: () -> Long,
-    private val networkAction: (() -> Unit) -> Boolean,
+    networkAction: (() -> Unit) -> Boolean,
     private val ui: CoroutineDispatcher = Dispatchers.Main.immediate,
+    onAuthenticated: () -> Unit = {},
 ) {
     class Result(val transportClosed: Boolean, val reconnectAllowed: Boolean, val credentialClosed: Boolean)
     private sealed interface Input {
@@ -30,6 +31,9 @@ internal class VaultTransferChannel(
     private val finished = AtomicBoolean(false)
     private var retainedSocket: SocketChannel? = null
     @Volatile private var transportClosed = false
+    private var guardedAction: ((() -> Unit) -> Boolean)? = networkAction
+    private var authenticatedCallback: (() -> Unit)? = onAuthenticated
+    private fun acceptNetwork(action: () -> Unit) = guardedAction?.invoke(action) == true
 
     /** Nonblocking lifecycle signal; hide UI data first, then stop without waiting for native work. */
     fun requestStop() { stopped.set(true); active.get()?.requestStop() }
@@ -58,13 +62,17 @@ internal class VaultTransferChannel(
         }
         try { withContext(NonCancellable + ui) { runChannel(socket, stopped, active) } }
         finally {
-            withContext(NonCancellable) {
+            withContext(NonCancellable + ui) {
                 cancellation.cancelAndJoin()
                 try {
                     if (active.get() == null) withContext(Dispatchers.IO) {
                         try { socket.close(); transportClosed = true } finally { native.close() }
                     }
-                } finally { finished.set(true) }
+                } finally {
+                    // A process-retained close-only tail must not retain an Activity/input callback.
+                    guardedAction = null; authenticatedCallback = null
+                    finished.set(true)
+                }
             }
         }
     }
@@ -76,6 +84,7 @@ internal class VaultTransferChannel(
         val written = Channel<Unit>(Channel.CONFLATED)
         val readCutoff = AtomicLong(native.sessionDeadline)
         var acceptedAuthentication = false
+        val authenticated = CompletableDeferred<Unit>()
         val reactor = TransferSocketReactor(socket, native, token, now, readCutoff::get,
             onAuthenticated = {
                 val at = now()
@@ -92,31 +101,40 @@ internal class VaultTransferChannel(
         try {
             jobs += launch(start = CoroutineStart.UNDISPATCHED) {
                 owner.transportState.collect { state ->
-                    readCutoff.set(state.frameReadDeadline)
-                    if (state.abortChannel) reactor.requestStop() else reactor.wake()
+                    // DISCONNECTED describes the previous socket until fresh TLS reaches the UI guard.
+                    if (!acceptedAuthentication && state.phase == TransferProtocol.Phase.DISCONNECTED) {
+                        readCutoff.set(native.sessionDeadline); reactor.wake()
+                    } else {
+                        readCutoff.set(state.frameReadDeadline)
+                        if (state.abortChannel) reactor.requestStop() else reactor.wake()
+                    }
                 }
             }
             jobs += launch {
                 for (event in events) when (event) {
                     is Input.Authenticated -> {
-                        val accepted = networkAction { owner.authenticated(event.at) }
+                        val accepted = acceptNetwork { owner.authenticated(event.at) }
                         acceptedAuthentication = accepted && owner.phase != TransferProtocol.Phase.CLOSED
-                        if (!acceptedAuthentication) {
+                        if (acceptedAuthentication) {
+                            authenticatedCallback?.invoke()
+                            authenticated.complete(Unit)
+                        } else {
                             owner.close(); reactor.requestStop()
                         }
                     }
                     is Input.Frame -> try {
                         val message = try { withContext(Dispatchers.Default) { TransferWire.parseDesktop(event.payload) } }
                         catch (failure: TransferValidationFailure) {
-                            if (!networkAction { owner.invalid(failure.code) }) owner.close()
+                            if (!acceptNetwork { owner.invalid(failure.code) }) owner.close()
                             continue
                         }
-                        if (!networkAction { owner.receive(message, event.at) }) { owner.close(); reactor.requestStop() }
+                        if (!acceptNetwork { owner.receive(message, event.at) }) { owner.close(); reactor.requestStop() }
                     } finally { event.payload.fill(0) }
                 }
             }
             jobs += launch {
                 try {
+                    authenticated.await() // Old CloseChannel output cannot stop a replacement handshake.
                     while (true) when (val effect = owner.nextOutput() ?: break) {
                         is TransferEffect.Send -> {
                             val bytes = effect.payload()
@@ -139,7 +157,7 @@ internal class VaultTransferChannel(
                 owner.transportState.collectLatest { state ->
                     state.nextWake?.let { cutoff ->
                         delay((cutoff - now()).coerceAtLeast(0))
-                        if (!networkAction { owner.tick() }) { owner.close(); reactor.requestStop() }
+                        if (!acceptNetwork { owner.tick() }) { owner.close(); reactor.requestStop() }
                     }
                 }
             }

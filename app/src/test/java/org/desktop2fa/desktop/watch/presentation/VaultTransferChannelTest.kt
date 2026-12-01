@@ -67,8 +67,8 @@ class VaultTransferChannelTest {
         val native = TransferNativeChannel(api, sid, wid, 0, 0, ::now)
         val token = native.channelToken()
         val server = ServerSocketChannel.open().apply { bind(InetSocketAddress(InetAddress.getLoopbackAddress(), 0)) }
-        val socket = SocketChannel.open(server.localAddress)
-        val peer = server.accept().apply { configureBlocking(false) }
+        var socket = SocketChannel.open(server.localAddress)
+        var peer = server.accept().apply { configureBlocking(false) }
         val owner: VaultTransferOwner
         var task: Deferred<VaultTransferChannel.Result>? = null
         lateinit var channel: VaultTransferChannel
@@ -83,7 +83,7 @@ class VaultTransferChannelTest {
             native.pakeB(token, """{"v":1,"type":"PAKE_B","sid":"$sid","wid":"$wid","message":"${Base64.getEncoder().encodeToString(ByteArray(32))}"}""".toByteArray())
         }
         fun launch(cancelBeforeDispatch: Boolean = false) {
-            channel = VaultTransferChannel(owner, native, token, ::now, { action ->
+            channel = VaultTransferChannel(owner, native, native.channelToken(), ::now, { action ->
                 if (session.activeVault == null) false else {
                     action()
                     if (throwAfterAction) error("Synthetic UI guard failure")
@@ -150,6 +150,20 @@ class VaultTransferChannelTest {
         assertEquals("INVALID_MESSAGE", error.getValue("code").jsonPrimitive.content)
         val result = f.result(); assertTrue(result.transportClosed); assertTrue(result.credentialClosed)
         assertFalse(result.reconnectAllowed)
+    }
+    @Test fun replacementTlsIgnoresOldDisconnectStopAndOutputUntilFreshAuthentication() = Fixture().use { f ->
+        f.launch(); f.ready()
+        f.peer.close(); assertTrue(f.result().reconnectAllowed)
+        assertNotNull(f.native.beginReconnect())
+        val replacement = f.native.channelToken()
+        f.native.resumeOk(replacement, """{"v":1,"type":"RESUME_OK","profile":"${TransferPreflight.PROFILE}","sid":"${f.sid}","wid":"${f.wid}"}""".toByteArray())
+        f.socket = SocketChannel.open(f.server.localAddress)
+        f.peer = f.server.accept().apply { configureBlocking(false) }
+        f.launch()
+        assertEquals("HELLO", f.type())
+        f.send(TransferWire.ping())
+        assertEquals("ERROR", f.type())
+        assertTrue(f.result().credentialClosed)
     }
     @Test fun lockHidesSessionImmediatelyWhileANativeCallFinishesAndThenJoinsCleanup() = Fixture().use { f ->
         val entered = CountDownLatch(1); val release = CountDownLatch(1)
