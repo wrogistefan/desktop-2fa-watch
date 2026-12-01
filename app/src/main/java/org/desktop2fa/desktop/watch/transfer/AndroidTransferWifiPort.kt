@@ -38,6 +38,8 @@ internal class AndroidTransferWifiPort(private val connectivity: ConnectivityMan
                         override fun bind(socket: Socket) {
                             if (stopped.get()) throw TransferWifiFailure()
                             network.bindSocket(socket)
+                            // A platform bind already in flight cannot be undone by this flag.
+                            // Throw before returning: the startup owner closes this socket before any connect/write.
                             if (stopped.get()) throw TransferWifiFailure()
                         }
                     }

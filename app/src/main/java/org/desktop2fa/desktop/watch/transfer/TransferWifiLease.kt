@@ -7,6 +7,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 internal class TransferWifiFailure : Exception("Transfer Wi-Fi operation failed")
+/** Binding never takes socket ownership; the caller closes it on cancellation or bind failure. */
 internal interface TransferWifiBinding { fun bind(socket: Socket) }
 internal interface TransferWifiRegistration { fun close(): Boolean }
 
@@ -90,7 +91,13 @@ internal class TransferWifiLease(private val port: TransferWifiPort, private val
         if (now() < 0 || now() >= waiting.deadline) fail(Reason.EXPIRED)
     }
     /** Nonblocking logical invalidation; cleanup must still run on a worker and report success. */
-    fun requestStop() { mutableState.value = State.Closed }
+    fun requestStop() {
+        while (true) {
+            val previous = mutableState.value
+            if (previous is State.Failed || previous === State.Closed) return
+            if (mutableState.compareAndSet(previous, State.Closed)) return
+        }
+    }
     /** Worker-only, serialized close after joining start/bind workers. False retains the handle for retry. */
     fun close(): Boolean {
         requestStop()

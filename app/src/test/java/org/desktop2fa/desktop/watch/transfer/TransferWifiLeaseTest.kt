@@ -138,4 +138,13 @@ class TransferWifiLeaseTest {
             assertTrue(f.lease.close())
         }
     }
+    @Test fun stopAndSuccessfulCleanupPreserveTheOriginalTerminalFailureWithoutRestoringBinding() {
+        val f = Fixture(); val (raw, safe) = f.ready()
+        f.port.events.lost(raw)
+        f.lease.requestStop(); assertTrue(f.lease.close())
+        f.port.events.available(Binding())
+        assertEquals(TransferWifiLease.Reason.LOST, (f.lease.state.value as TransferWifiLease.State.Failed).reason)
+        Socket().use { failure { safe.bind(it) } }
+        assertEquals(0, raw.calls); assertEquals(1, f.port.closes)
+    }
 }
