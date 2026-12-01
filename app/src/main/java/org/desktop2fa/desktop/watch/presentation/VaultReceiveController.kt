@@ -39,11 +39,13 @@ internal class VaultReceiveController private constructor(
     /** Focus loss hides only the display copy; Stop/Lock must also call stop. */
     fun hideCode() { pairingCode?.fill('\u0000'); pairingCode = null }
     fun stop() {
+        // Repeat wakeups intentionally: a stopped worker may have just published another owned adapter.
         stopped = true
         codeExpiry?.cancel(); codeExpiry = null
         hideCode(); pairing.close(); reservation.close(); resources.requestStop()
     }
     private fun guard() {
+        // The serialized session gate rechecks local authority even for an empty action; it performs no I/O itself.
         if (stopped || reservation.invalidated.value || !networkAction {}) throw CancellationException("Receive stopped")
     }
     private fun cutoff(budget: Long): Long {
@@ -94,7 +96,7 @@ internal class VaultReceiveController private constructor(
                 pairingCode = code.display()
                 phase = Phase.PAIRING
                 // Native work may block on the worker. The UI deadline must remain independent.
-                codeExpiry = launch {
+                codeExpiry = launch(ui) {
                     while (now() < code.deadline) delay((code.deadline - now()).coerceIn(1, 1_000))
                     stop()
                 }
@@ -136,6 +138,7 @@ internal class VaultReceiveController private constructor(
                     try {
                         withContext(NonCancellable + worker) {
                             // The old channel has joined and confirmed physical closure before replacement.
+                            // Failure is caught below and retains resources for cleanup; never replace an unclosed socket.
                             check(result.transportClosed)
                             resources.startup.close()
                             resources.startup = TransferStartupSocket(now)
