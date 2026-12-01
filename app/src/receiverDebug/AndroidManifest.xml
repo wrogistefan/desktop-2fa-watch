@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <application android:label="2FA Receiver SYNTHETIC" tools:replace="android:label">
+        <service android:name=".testing.SyntheticFullscreenIme"
+            android:label="Synthetic test keyboard" android:exported="true"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/synthetic_input_method" />
+        </service>
+        <activity android:name=".testing.SyntheticRecoveryProcessActivity"
+            android:exported="false" android:process=":synthetic_recovery" />
+        <activity android:name=".testing.SyntheticMainActivity"
+            android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".testing.SyntheticSessionProcessActivity"
+            android:exported="false" android:process=":synthetic_session" />
+    </application>
+</manifest>

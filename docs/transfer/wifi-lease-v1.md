@@ -43,3 +43,8 @@ unchanged/offline. The controller must implement explicit consent and permission
 flow before invoking them. Android 37 LAN permission/system-picker behavior,
 network-scoped discovery, physical binding/loss and paired transfer remain
 separate integration/acceptance work. See [checks](../testing/transfer-wifi-lease-2026-11-30.md).
+
+Later evidence: the explicitly enabled [receiverDebug carrier](receiver-debug.md)
+passed one physical Wi-Fi request/socket-binding/unregister smoke on API 36.
+This does not cover loss/revocation, LAN peer connection or Android 37 consent;
+see the [separate execution report](../testing/receiver-debug-2026-11-30.md).
