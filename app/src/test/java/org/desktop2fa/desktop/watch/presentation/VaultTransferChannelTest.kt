@@ -136,6 +136,12 @@ class VaultTransferChannelTest {
         f.peer.close()
         val result = f.result(); assertTrue(result.transportClosed); assertTrue(result.reconnectAllowed)
         assertFalse(result.credentialClosed); assertEquals(TransferProtocol.Phase.DISCONNECTED, f.owner.transportState.value.phase)
+        assertTrue(f.channel.retryTransportClose())
+        assertTrue(f.channel.retryTransportClose())
+        assertEquals(TransferNativeChannel.Phase.DISCONNECTED, f.native.phase)
+        assertNotNull(f.native.beginReconnect()) // Transport cleanup cannot destroy the retained credential.
+        assertTrue(f.channel.retryTransportClose())
+        assertEquals(TransferNativeChannel.Phase.RESUME, f.native.phase)
     }
     @Test fun terminalProtocolErrorIsWrittenBeforeTheSocketCloses() = Fixture().use { f ->
         f.launch(); assertEquals("HELLO", f.type())
@@ -152,6 +158,7 @@ class VaultTransferChannelTest {
         try {
             f.ui { f.session.lock(); f.channel.requestStop(); assertNull(f.session.activeVault) }
             assertFalse(requireNotNull(f.task).isCompleted)
+            assertFalse(f.channel.retryTransportClose()) // Never race close against the blocked native worker.
         } finally { release.countDown() }
         val result = f.result(); assertTrue(result.transportClosed); assertTrue(result.credentialClosed)
         assertFalse(result.reconnectAllowed)
@@ -190,6 +197,38 @@ class VaultTransferChannelTest {
         catch (failure: IllegalStateException) { assertEquals("Synthetic UI guard failure", failure.message) }
         assertFalse(f.socket.isOpen)
         assertEquals(TransferNativeChannel.Phase.CLOSED, f.native.phase)
+    }
+    @Test fun processCleanupRetriesFailedCredentialAfterJoinedChannelWithoutRepeatingTransfer() = Fixture().use { f ->
+        f.api.closeFailures = 1
+        f.launch(); assertEquals("HELLO", f.type()); f.send(TransferWire.ping())
+        assertEquals("ERROR", f.type())
+        assertFalse(f.result().credentialClosed)
+        val cleanupJob = SupervisorJob()
+        val cleanup = TransferCleanupOwner(CoroutineScope(cleanupJob + f.ui), f.io)
+        try {
+            f.api.closeFailures = 1
+            val ticket = f.ui {
+                cleanup.adopt(object : TransferCleanupResources {
+                    override fun requestStop() = f.channel.requestStop()
+                    override suspend fun close(): Boolean = f.channel.retryTransportClose() && f.native.close()
+                }) { f.owner.transportClosed() }!!
+            }
+            runBlocking { withTimeout(5_000) {
+                while (cleanup.status.value != TransferCleanupOwner.Status.PENDING) delay(1)
+            } }
+            f.ui { assertNull(VaultTransferOwner.open(f.session, f.scope, f.sid, 900_000, f::now) { true }) }
+            f.ui { assertTrue(cleanup.retry(ticket)) }
+            runBlocking { withTimeout(5_000) {
+                while (cleanup.status.value != TransferCleanupOwner.Status.IDLE) delay(1)
+            } }
+            assertEquals(0, f.storage.writes)
+            assertEquals(TransferNativeChannel.Phase.CLOSED, f.native.phase)
+            f.ui {
+                val replacement = VaultTransferOwner.open(f.session, f.scope, f.sid, 900_000, f::now) { true }
+                assertNotNull(replacement)
+                replacement!!.close(); replacement.transportClosed()
+            }
+        } finally { runBlocking { cleanupJob.cancelAndJoin() } }
     }
     companion object {
         private const val OFFER = """{"v":1,"type":"OFFER","transfer_id":"11111111111111111111111111111111","accounts":[{"item_id":"22222222222222222222222222222222","kind":"totp","issuer":"synthetic","account":"synthetic account","secret":"AA","algorithm":"SHA1","digits":6,"period":30}]}"""

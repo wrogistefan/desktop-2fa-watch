@@ -27,13 +27,32 @@ internal class VaultTransferChannel(
     private val executed = AtomicBoolean(false)
     private val stopped = AtomicBoolean(false)
     private val active = AtomicReference<TransferSocketReactor?>()
+    private val finished = AtomicBoolean(false)
+    private var retainedSocket: SocketChannel? = null
+    @Volatile private var transportClosed = false
 
     /** Nonblocking lifecycle signal; hide UI data first, then stop without waiting for native work. */
     fun requestStop() { stopped.set(true); active.get()?.requestStop() }
 
+    /** Worker-only, serialized retry after run has finished and its caller has joined it.
+     * Closes transport only: the coordinator separately owns credential/Wi-Fi cleanup and root acknowledgment.
+     * In particular, an old channel must never close a credential transferred to a reconnect.
+     */
+    fun retryTransportClose(): Boolean {
+        if (!finished.get()) return false
+        if (transportClosed) return true
+        val reactor = active.get()
+        transportClosed = if (reactor != null) reactor.closeTransport() else {
+            try { retainedSocket?.close(); true } catch (_: Exception) { false }
+        }
+        if (transportClosed) retainedSocket = null
+        return transportClosed
+    }
+
     /** Caller transfers the socket; even pre-dispatch cancellation must close it. */
     suspend fun run(socket: SocketChannel): Result = coroutineScope {
         check(executed.compareAndSet(false, true))
+        retainedSocket = socket
         val cancellation = launch(start = CoroutineStart.UNDISPATCHED) {
             try { awaitCancellation() } finally { requestStop() }
         }
@@ -41,9 +60,11 @@ internal class VaultTransferChannel(
         finally {
             withContext(NonCancellable) {
                 cancellation.cancelAndJoin()
-                if (active.get() == null) withContext(Dispatchers.IO) {
-                    try { socket.close() } finally { native.close() }
-                }
+                try {
+                    if (active.get() == null) withContext(Dispatchers.IO) {
+                        try { socket.close(); transportClosed = true } finally { native.close() }
+                    }
+                } finally { finished.set(true) }
             }
         }
     }
@@ -123,6 +144,7 @@ internal class VaultTransferChannel(
                 }
             }
             result = reactor.runOwned()
+            transportClosed = result.transportClosed
             if (stopped.get()) owner.close()
             if (owner.phase != TransferProtocol.Phase.CLOSED) {
                 if (result.reconnectable && acceptedAuthentication) owner.disconnected() else owner.close()

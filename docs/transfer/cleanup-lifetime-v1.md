@@ -78,7 +78,10 @@ resources again or invent a new success result. A canceled cleanup-process scope
 cannot accept new resources; ordinary Activity cancellation never owns that scope.
 
 No receiver entry point invokes this owner yet. Synthetic JVM tests model the
-resource tail; they do not prove actual Android Activity teardown or native/network
-cleanup under every platform failure.
+resource tail; the separate physical smoke exercises actual Activity replacement
+with fake resource closes. Neither establishes native/network cleanup under every
+platform failure. The channel bridge now exposes transport-only close retry after
+its caller is joined; credential and Wi-Fi closure remain separate prerequisites
+for root acknowledgment. See the [channel cleanup regression](../testing/transfer-channel-cleanup-2026-12-01.md).
 
 See [executed regression checks](../testing/transfer-cleanup-owner-2026-12-01.md).
