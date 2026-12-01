@@ -73,3 +73,13 @@ exact owned device path was absent at final cleanup; no broader deletion occurre
 Android session/socket bridge lifecycle, Wi-Fi/routing/permissions, paired
 Desktop, full lifecycle suite and natural ambient remain NOT RUN for these changes.
 No real-secret receiver is enabled by this checkpoint.
+
+## PR #86 review follow-up — 2026-12-01
+
+The synthetic pump test now names TLS_AUTHENTICATED and cites the pinned C ABI
+core.h d2fa_tls_step contract: 1 is full profile-checked authentication, 0 needs
+I/O and -1 fails. The application-I/O gate and numeric value are unchanged.
+The ordinary debug Android test APK compiled successfully with the repository
+Wrapper in 56 seconds (`:app:assembleDebugAndroidTest --stacktrace`). This is
+compilation of the clarified test, not a new physical pump execution. The
+historical physical result and its limitations above remain unchanged.
