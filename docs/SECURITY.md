@@ -280,3 +280,13 @@ does not recover a lost password. App-private metadata checks assume a trusted
 OS; they are not a defense against an OS/root attacker replacing files. Actual
 Android backup/device-transfer, lifecycle and physical durability evidence is
 still required. No transfer receiver is enabled by this inventory change.
+
+### Synthetic network build boundary
+
+The explicitly selected `receiverDebug` build adds network permissions only in
+its variant manifest, requires the pinned native implementation and is visibly
+marked SYNTHETIC. It shares the debug application identity: updates preserve
+existing data, so test code must use isolated synthetic hosts and must never
+open user storage. Ordinary debug/release remain offline. Packaging does not
+enable a receiver entry point or authorize real-secret reception. See
+[receiver build boundaries](transfer/receiver-debug.md) for flags and limits.

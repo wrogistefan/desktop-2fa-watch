@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [receiverDebug packaging checks](receiver-debug-2026-11-30.md) distinguish
+the explicitly network-enabled synthetic build from ordinary offline APKs.
+
 The [Wi-Fi lease checks](transfer-wifi-lease-2026-11-30.md) cover scripted network
 ownership and Android adapter compilation, separately from actual Wi-Fi tests.
 

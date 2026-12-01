@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   post-merge checks and manual dispatch. Supersede obsolete runs per PR/workflow
   and avoid duplicate feature-push/PR executions.
 
+### Explicit synthetic network packaging
+
+- Add opt-in native `receiverDebug` with a visible synthetic marker and network
+  permissions confined to its manifest. Preserve ordinary offline builds and
+  add a gated platform Wi-Fi socket-binding smoke test without vault access.
+
 ### Explicit transfer Wi-Fi ownership
 
 - Add an internal one-network lease and Android adapter with fixed acquisition

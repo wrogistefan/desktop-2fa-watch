@@ -17,7 +17,10 @@ parser.add_argument("apk", type=Path)
 parser.add_argument("--watch-app", action="store_true", help="Verify the product app identity instead of the isolated PoC")
 parser.add_argument("--without-native", action="store_true", help="Require the ordinary offline app with no transfer native library/notices")
 parser.add_argument("--offline", action="store_true", help="Refuse an INTERNET permission")
+parser.add_argument("--receiver-debug", action="store_true", help="Require explicitly marked native synthetic receiver packaging")
 args = parser.parse_args()
+if args.receiver_debug and (not args.watch_app or args.without_native or args.offline):
+    parser.error("--receiver-debug requires --watch-app and native, network-enabled packaging")
 if args.without_native and not args.watch_app:
     parser.error("--without-native requires --watch-app")
 apk = args.apk.resolve()
@@ -28,8 +31,17 @@ badging = subprocess.check_output([str(aapt), "dump", "badging", str(apk)], text
 expected_package = "org.desktop2fa.desktop.watch" if args.watch_app else "org.desktop2fa.transfer.poc"
 if f"package: name='{expected_package}'" not in badging or "sharedUserId" in badging:
     raise SystemExit("Application identity check failed")
-if args.offline and "android.permission.INTERNET" in badging:
+network_permissions = ("INTERNET", "ACCESS_NETWORK_STATE", "CHANGE_NETWORK_STATE", "ACCESS_LOCAL_NETWORK")
+if args.offline and any(f"name='android.permission.{name}'" in badging for name in network_permissions):
     raise SystemExit("Offline app unexpectedly requests network permission")
+if args.receiver_debug:
+    for permission in network_permissions:
+        if f"name='android.permission.{permission}'" not in badging:
+            raise SystemExit("Receiver network permission missing")
+    if "-receiver-synthetic'" not in badging or "application-debuggable" not in badging:
+        raise SystemExit("Receiver must be explicitly marked and debuggable")
+    if "2FA Receiver SYNTHETIC" not in badging:
+        raise SystemExit("Receiver visible marker missing")
 with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory() as temp:
     notices = ("assets/legal/PROJECT-LICENSE", "assets/legal/BORINGSSL-LICENSE")
     if args.without_native:

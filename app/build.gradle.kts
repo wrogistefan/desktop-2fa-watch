@@ -10,6 +10,12 @@ val transferNativeEnabled = providers.gradleProperty("d2faTransferNative").map {
 }.getOrElse(false)
 val transferNativeSource = if (transferNativeEnabled) providers.gradleProperty("d2faBoringSSLSource").orNull
     ?: error("Enabled transfer native build requires the exact pinned d2faBoringSSLSource checkout") else null
+val transferReceiverEnabled = providers.gradleProperty("d2faTransferReceiver").map {
+    it.toBooleanStrictOrNull() ?: error("d2faTransferReceiver must be true or false")
+}.getOrElse(false)
+check(!transferReceiverEnabled || transferNativeEnabled) {
+    "receiverDebug requires d2faTransferNative=true and the pinned native source"
+}
 val transferNotices = if (transferNativeEnabled) tasks.register<Copy>("copyTransferNativeNotices") {
     into(layout.buildDirectory.dir("generated/transfer-native-notices/legal"))
     from(rootProject.file("LICENSE")) { rename { "PROJECT-LICENSE" } }
@@ -18,6 +24,7 @@ val transferNotices = if (transferNativeEnabled) tasks.register<Copy>("copyTrans
 
 android {
     namespace = "org.desktop2fa.desktop.watch"
+    if (transferReceiverEnabled) testBuildType = "receiverDebug"
     if (transferNativeEnabled) ndkVersion = "28.2.13676358"
     compileSdk {
         version = release(37)
@@ -50,12 +57,26 @@ android {
         sourceSets["main"].kotlin.srcDir(file("src/transferNative/kotlin"))
     }
     buildTypes {
+        if (transferReceiverEnabled) {
+            create("receiverDebug") {
+                initWith(getByName("debug"))
+                signingConfig = signingConfigs.getByName("debug")
+                versionNameSuffix = "-receiver-synthetic"
+                matchingFallbacks += "debug"
+            }
+        }
         release {
             if (transferNativeEnabled) proguardFiles("transfer-native-rules.pro")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+        }
+    }
+    if (transferReceiverEnabled) {
+        sourceSets["receiverDebug"].apply {
+            kotlin.srcDir("src/debug/java")
+            res.srcDir("src/debug/res")
         }
     }
     compileOptions {

@@ -9,6 +9,29 @@ from unittest.mock import patch
 import zipfile
 
 
+class ReceiverBoundaryTest(unittest.TestCase):
+    def reject(self, flags, badging, message):
+        script = Path(__file__).with_name("verify_android_poc.py")
+        with patch.dict(os.environ, {"ANDROID_HOME": "synthetic-sdk"}), \
+                patch.object(sys, "argv", [str(script), "synthetic.apk", "--watch-app", *flags]), \
+                patch("subprocess.check_output", return_value=badging), \
+                self.assertRaisesRegex(SystemExit, message):
+            runpy.run_path(str(script), run_name="__main__")
+
+    def test_every_network_permission_is_forbidden_offline(self):
+        for name in ("INTERNET", "ACCESS_NETWORK_STATE", "CHANGE_NETWORK_STATE", "ACCESS_LOCAL_NETWORK"):
+            with self.subTest(permission=name):
+                self.reject(["--offline", "--without-native"],
+                    f"package: name='org.desktop2fa.desktop.watch'\nuses-permission: name='android.permission.{name}'",
+                    "Offline app unexpectedly requests network permission")
+
+    def test_receiver_without_visible_marker_is_rejected(self):
+        badging = "package: name='org.desktop2fa.desktop.watch' versionName='0.3.0-receiver-synthetic'\napplication-debuggable\n"
+        badging += "\n".join(f"uses-permission: name='android.permission.{name}'" for name in
+            ("INTERNET", "ACCESS_NETWORK_STATE", "CHANGE_NETWORK_STATE", "ACCESS_LOCAL_NETWORK"))
+        self.reject(["--receiver-debug"], badging, "Receiver visible marker missing")
+
+
 class LicensePackagingTest(unittest.TestCase):
     jni_methods = ("create", "message", "finish", "tlsStart", "tlsStep", "feed", "drain", "write", "read", "disconnect", "close")
 
