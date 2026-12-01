@@ -42,7 +42,7 @@ class TransferSocketReactorTest {
         val executor = Executors.newSingleThreadExecutor()
         init {
             native.start(token, "00001234".toByteArray())
-            native.pakeB(token, """{"v":1,"type":"PAKE_B","sid":"${"1".repeat(32)}","wid":"${"2".repeat(32)}","message":"${Base64.getEncoder().encodeToString(ByteArray(32))}"}""".toByteArray())
+            native.pakeB(token, """{"v":1,"type":"PAKE_B","sid":"${"1".repeat(32)}","wid":"${"2".repeat(32)}","message":"${Base64.getEncoder().encodeToString(ByteArray(32))}"}""".toByteArray(), receivedAt = now())
         }
         fun reactor(deadline: Long = 10_000, auth: () -> Boolean = { true }, frame: (ByteArray) -> Boolean = { it.fill(0); true }, written: () -> Unit = {}) =
             TransferSocketReactor(client, native, token, ::now, { deadline }, auth, frame, onFrameWritten = written)

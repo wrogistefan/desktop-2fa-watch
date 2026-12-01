@@ -19,7 +19,11 @@ internal interface TransferCleanupResources {
     suspend fun close(): Boolean
 }
 
-/** Serialized UI owner; its scope MUST belong to the process, never an Activity/receive session. */
+/** Serialized UI owner; its scope MUST belong to the process, never an Activity/receive session.
+ * pendingTicket/adopt/retry and the scope's dispatcher must use the same serialized UI context.
+ * Record.running and active are confined there; making running volatile would not serialize acquisition.
+ * Only resourcesClosed crosses to the joined worker and therefore needs volatile publication.
+ */
 internal class TransferCleanupOwner(
     private val scope: CoroutineScope,
     private val worker: CoroutineDispatcher = Dispatchers.IO,

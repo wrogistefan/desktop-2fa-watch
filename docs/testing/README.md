@@ -1,5 +1,9 @@
 # UI Test Reports
 
+The [Kilo follow-up inventory and verification](kilo-review-follow-up-2026-12-01.md)
+accounts for all 49 inline threads from PRs #82–#100, distinguishes existing
+fixes from unmerged follow-up changes, and records justified retained behavior.
+
 The [attempt-lifetime checks](receive-attempt-lifetime-2026-12-01.md) verify a
 second explicit attempt keeps its screen budget and survives the old Stop.
 

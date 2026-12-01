@@ -6,6 +6,13 @@ It acquires the existing root reservation before requesting Wi-Fi or opening a
 socket. A writable, manually unlocked v2 main session is required. No Activity,
 manifest entry or ordinary app button invokes it yet.
 
+Call `open`, `hideCode` and `stop` on UI. The parent scope supplies the lifetime;
+the controller and reservation observer use the explicit UI dispatcher even
+when that parent's dispatcher is a worker. Stop uses atomic publication, while
+the remaining screen state stays UI-confined. Repeated Stop deliberately wakes
+owned adapters that a stopped worker may have just published. Physical closure
+still waits for joining; atomic flags do not authorize concurrent UI operations.
+
 One screen-owned coroutine requests an explicit Wi-Fi lease, binds its numeric
 IPv4 connection, sends START with a fresh CSPRNG Watch ID and strictly validates
 CHALLENGE before binding SID and issuing/displaying an eight-digit code. It

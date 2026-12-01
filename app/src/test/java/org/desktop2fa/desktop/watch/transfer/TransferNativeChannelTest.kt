@@ -32,6 +32,7 @@ class TransferNativeChannelTest {
         var readThrows = false
         var afterCreate: () -> Unit = {}
         var afterFinish: () -> Unit = {}
+        var afterTlsStart: () -> Unit = {}
         var afterStep: () -> Unit = {}
         var afterRead: () -> Unit = {}
         override fun create(sid: ByteArray, wid: ByteArray, code: ByteArray): Long {
@@ -42,7 +43,7 @@ class TransferNativeChannelTest {
         }
         override fun message(handle: Long): ByteArray { events += "message"; return ByteArray(32) { 1 } }
         override fun finish(handle: Long, point: ByteArray): Int { events += "finish"; finishBuffer = point; afterFinish(); return finishResult }
-        override fun tlsStart(handle: Long): Int { events += "tlsStart"; return 1 }
+        override fun tlsStart(handle: Long): Int { events += "tlsStart"; afterTlsStart(); return 1 }
         override fun tlsStep(handle: Long): Int { events += "step"; afterStep(); return stepResult }
         override fun feed(handle: Long, data: ByteArray): Int { events += "feed"; return data.size }
         override fun drain(handle: Long, capacity: Int): ByteArray { events += "drain"; return ByteArray(0) }
@@ -66,7 +67,7 @@ class TransferNativeChannelTest {
         val api = Api()
         val owner = TransferNativeChannel(api, sid, wid, 0, 0) { clock.time }
         val token = owner.channelToken()
-        fun beginTls() { owner.start(token, "00001234".toByteArray()); owner.pakeB(token, pakeB()) }
+        fun beginTls() { owner.start(token, "00001234".toByteArray()); owner.pakeB(token, pakeB(), receivedAt = clock.time) }
         fun authenticate() { beginTls(); assertTrue(owner.step(token)) }
     }
     private fun failure(block: () -> Unit) {
@@ -133,13 +134,37 @@ class TransferNativeChannelTest {
         assertEquals(TransferNativeChannel.Phase.CLOSED, f.owner.phase)
     }
 
+    @Test fun firstByteBeforeCodeDisplayOrOutsideLocalClockNeverEntersNativePake() {
+        for (arrival in listOf(99L, 101L, Long.MIN_VALUE, Long.MAX_VALUE)) {
+            val clock = Clock(100)
+            val api = Api()
+            val owner = TransferNativeChannel(api, sid, wid, 0, 100) { clock.time }
+            val token = owner.channelToken()
+            owner.start(token, "00001234".toByteArray())
+            failure { owner.pakeB(token, pakeB(), receivedAt = arrival) }
+            assertFalse("finish" in api.events)
+            assertFalse("tlsStart" in api.events)
+            assertEquals(TransferNativeChannel.Phase.CLOSED, owner.phase)
+        }
+    }
+
+    @Test fun slowTlsInitializationCannotRenewTheFirstByteDeadline() {
+        val f = Fixture()
+        f.owner.start(f.token, "00001234".toByteArray())
+        f.api.afterTlsStart = { f.clock.time = 15_000 }
+        failure { f.owner.pakeB(f.token, pakeB(), receivedAt = 0) }
+        assertTrue("tlsStart" in f.api.events)
+        assertFalse("step" in f.api.events)
+        assertEquals(TransferNativeChannel.Phase.CLOSED, f.owner.phase)
+    }
+
     @Test fun wrongContextAndFailedPakeCloseWithoutStartingTls() {
         val f = Fixture(); f.owner.start(f.token, "00001234".toByteArray())
-        failure { f.owner.pakeB(f.token, pakeB("3".repeat(32))) }
+        failure { f.owner.pakeB(f.token, pakeB("3".repeat(32)), receivedAt = f.clock.time) }
         assertFalse("finish" in f.api.events); assertFalse("tlsStart" in f.api.events)
         val g = Fixture(); g.api.finishResult = -1
         g.owner.start(g.token, "00001234".toByteArray())
-        failure { g.owner.pakeB(g.token, pakeB()) }
+        failure { g.owner.pakeB(g.token, pakeB(), receivedAt = g.clock.time) }
         assertFalse("tlsStart" in g.api.events); assertTrue(g.api.finishBuffer!!.all { it == 0.toByte() })
     }
 

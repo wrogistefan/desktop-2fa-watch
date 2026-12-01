@@ -64,7 +64,9 @@ class NativeTransferPumpDeviceTest {
                 try {
                     check(api.finish(bob, pointA) == 1)
                     val b = """{"v":1,"type":"PAKE_B","sid":"$s","wid":"$w","message":"${Base64.getEncoder().encodeToString(pointB)}"}""".toByteArray()
-                    try { native.pakeB(token, b) } finally { b.fill(0) }
+                    // This synthetic response is constructed in memory, without a socket/read delay.
+                    val receivedAt = SystemClock.elapsedRealtime()
+                    try { native.pakeB(token, b, receivedAt) } finally { b.fill(0) }
                 } finally { a.fill(0); pointA.fill(0); pointB.fill(0) }
                 check(api.tlsStart(bob) == 1)
                 val cutoff = began + 15_000

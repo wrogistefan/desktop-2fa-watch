@@ -80,7 +80,7 @@ class VaultTransferChannelTest {
             runBlocking { withTimeout(5_000) { while (ui { session.operationPending }) delay(1) } }
             owner = ui { requireNotNull(VaultTransferOwner.open(session, scope, sid, 900_000, ::now) { session.activeVault != null }) }
             native.start(token, "00001234".toByteArray())
-            native.pakeB(token, """{"v":1,"type":"PAKE_B","sid":"$sid","wid":"$wid","message":"${Base64.getEncoder().encodeToString(ByteArray(32))}"}""".toByteArray())
+            native.pakeB(token, """{"v":1,"type":"PAKE_B","sid":"$sid","wid":"$wid","message":"${Base64.getEncoder().encodeToString(ByteArray(32))}"}""".toByteArray(), receivedAt = now())
         }
         fun launch(cancelBeforeDispatch: Boolean = false) {
             channel = VaultTransferChannel(owner, native, native.channelToken(), ::now, { action ->

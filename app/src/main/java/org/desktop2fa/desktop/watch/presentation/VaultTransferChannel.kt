@@ -29,7 +29,7 @@ internal class VaultTransferChannel(
     private val stopped = AtomicBoolean(false)
     private val active = AtomicReference<TransferSocketReactor?>()
     private val finished = AtomicBoolean(false)
-    private var retainedSocket: SocketChannel? = null
+    @Volatile private var retainedSocket: SocketChannel? = null
     @Volatile private var transportClosed = false
     private var guardedAction: ((() -> Unit) -> Boolean)? = networkAction
     private var authenticatedCallback: (() -> Unit)? = onAuthenticated
@@ -46,9 +46,11 @@ internal class VaultTransferChannel(
         if (!finished.get()) return false
         if (transportClosed) return true
         val reactor = active.get()
-        transportClosed = if (reactor != null) reactor.closeTransport() else {
-            try { retainedSocket?.close(); true } catch (_: Exception) { false }
-        }
+        // A failed close keeps the exact handles for the coordinator's explicit serialized retry.
+        transportClosed = try {
+            if (reactor != null) reactor.closeTransport() else { retainedSocket?.close(); true }
+        } catch (_: Exception) { false }
+        catch (_: LinkageError) { false }
         if (transportClosed) retainedSocket = null
         return transportClosed
     }

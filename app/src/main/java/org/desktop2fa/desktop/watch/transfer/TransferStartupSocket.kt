@@ -129,6 +129,7 @@ internal class TransferStartupSocket(private val now: () -> Long) : AutoCloseabl
             exact(header, true, deadline)
             val began = now()
             val completeBy = minOf(deadline, if (began > Long.MAX_VALUE - 15_000) Long.MAX_VALUE else began + 15_000)
+            // Preserve position=1: read only the remaining prefix bytes, then readBody flips all four.
             header.limit(4)
             exact(header, true, completeBy)
             PairingFrame(readBody(header, completeBy), began)
