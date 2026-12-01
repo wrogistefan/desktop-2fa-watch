@@ -40,6 +40,9 @@ internal class TransferSocketEndpoint private constructor(val address: InetSocke
  * No default-route/DNS fallback, coroutine, native context or peer authentication.
  */
 internal class TransferStartupSocket(private val now: () -> Long) : AutoCloseable {
+    class PairingFrame(val payload: ByteArray, val receivedAt: Long) {
+        override fun toString() = "PairingFrame(redacted)"
+    }
     private val stopped = AtomicBoolean(false)
     @Volatile private var selector: Selector? = null
     private var channel: SocketChannel? = null
@@ -111,13 +114,33 @@ internal class TransferStartupSocket(private val now: () -> Long) : AutoCloseabl
     fun readFrame(deadline: Long): ByteArray = operation(deadline) {
         val header = ByteBuffer.allocate(4)
         try {
-            exact(header, true, deadline); header.flip()
-            val length = header.int
-            if (length !in 1..TransferPreflight.MAX_FRAME) throw TransferStartupIoFailure()
-            val body = ByteBuffer.allocate(length)
-            try { exact(body, true, deadline); body.array() }
-            catch (failure: Exception) { body.array().fill(0); throw failure }
+            exact(header, true, deadline)
+            readBody(header, deadline)
         } finally { header.array().fill(0) }
+    }
+    /** Wait for local code entry up to the original code/session deadline. Once any
+     * PAKE_B prefix byte arrives, the whole remaining PAKE/TLS exchange has 15 seconds.
+     * The caller passes receivedAt to the native owner; reading/parsing cannot renew it.
+     */
+    fun readPairingFrame(deadline: Long): PairingFrame = operation(deadline) {
+        val header = ByteBuffer.allocate(4)
+        try {
+            header.limit(1)
+            exact(header, true, deadline)
+            val began = now()
+            val completeBy = minOf(deadline, if (began > Long.MAX_VALUE - 15_000) Long.MAX_VALUE else began + 15_000)
+            header.limit(4)
+            exact(header, true, completeBy)
+            PairingFrame(readBody(header, completeBy), began)
+        } finally { header.array().fill(0) }
+    }
+    private fun readBody(header: ByteBuffer, deadline: Long): ByteArray {
+        header.flip()
+        val length = header.int
+        if (length !in 1..TransferPreflight.MAX_FRAME) throw TransferStartupIoFailure()
+        val body = ByteBuffer.allocate(length)
+        return try { exact(body, true, deadline); body.array() }
+        catch (failure: Exception) { body.array().fill(0); throw failure }
     }
     /** Worker transfers ownership after startup validation; old close/stop cannot close the new reader. */
     fun takeSocket(deadline: Long): SocketChannel = operation(deadline) {

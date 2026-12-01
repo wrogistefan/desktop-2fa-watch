@@ -1,5 +1,14 @@
 # Exact startup socket ownership
 
+`readPairingFrame` handles the distinct PAKE_B wait: the original code/session
+cutoff bounds waiting for the first prefix byte, then a fixed 15-second cutoff
+bounds the remaining header/body. It returns a local monotonic `receivedAt` with
+the owned payload; the controller must pass that same timestamp to native
+`pakeB`, then clear the payload. This is a conservative Watch observation, not
+knowledge of when the user submitted the code on Desktop. Partial bytes and
+parsing/dispatch cannot renew the remaining PAKE/TLS budget. Exact reads still
+leave coalesced TLS bytes for the next socket owner.
+
 `TransferStartupSocket` is the blocking-worker transport for the existing
 pre-TLS codec. It connects one numeric IPv4 endpoint only after the caller's
 mandatory binder assigns the unconnected socket to the explicitly selected

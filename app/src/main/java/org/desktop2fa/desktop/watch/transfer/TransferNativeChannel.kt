@@ -60,7 +60,7 @@ internal class TransferNativeChannel(
     @Synchronized fun channelToken(): Any = token
     @Synchronized fun nextDeadline(): Long = minOf(sessionDeadline,
         if (authenticatedOnce) Long.MAX_VALUE else codeDeadline,
-        if (phase == Phase.TLS) handshakeDeadline else Long.MAX_VALUE)
+        if (phase == Phase.TLS || phase == Phase.WAIT_PAKE_B) handshakeDeadline else Long.MAX_VALUE)
 
     private fun clearPending() { pending?.fill(0); pending = null }
     /** Returns false if bridge teardown threw; retain the owner and retry cleanup before releasing its lease. */
@@ -114,16 +114,20 @@ internal class TransferNativeChannel(
         } finally { code.fill(0) }
     }
 
-    @Synchronized fun pakeB(channel: Any, payload: ByteArray) {
+    /** receivedAt is a local first-byte observation, never a peer field. */
+    @Synchronized fun pakeB(channel: Any, payload: ByteArray, receivedAt: Long = now()) {
         guard(channel, Phase.WAIT_PAKE_B)
-        val began = now()
+        val began = receivedAt
+        if (began < codeDeadline - 180_000 || began > now() || now() >= boundedHandshake(began)) fail()
+        // Establish the cutoff before native work, not after parsing/processing the frame.
+        handshakeDeadline = boundedHandshake(began)
         val point = try { TransferPreflight.pakeB(payload, sid, wid) }
             catch (_: TransferPreflightFailure) { fail() }
         try {
             if (call { api.finish(handle, point) } != 1) fail()
             checkDeadline()
             if (call { api.tlsStart(handle) } != 1) fail()
-            phase = Phase.TLS; handshakeDeadline = boundedHandshake(began)
+            phase = Phase.TLS
             checkDeadline()
         } finally { point.fill(0) }
     }

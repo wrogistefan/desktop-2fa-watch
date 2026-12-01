@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [pairing deadline checks](transfer-pairing-deadline-2026-12-01.md) distinguish
+the code-entry wait from complete-frame and remaining native PAKE/TLS budgets.
+
 The [channel cleanup regression](transfer-channel-cleanup-2026-12-01.md) covers
 the retained transport close capability and composition with process cleanup.
 

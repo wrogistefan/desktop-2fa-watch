@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   post-merge checks and manual dispatch. Supersede obsolete runs per PR/workflow
   and avoid duplicate feature-push/PR executions.
 
+### Pairing startup deadline
+
+- Bound PAKE_B completion from its first locally observed prefix byte and carry
+  that time into native PAKE/TLS, preserving code/session expiry and exact socket
+  handoff. A partial response cannot reuse the full code-entry waiting budget.
+
 ### Process-owned receiver cleanup
 
 - Expose a joined channel's retained transport close for explicit cleanup retry,

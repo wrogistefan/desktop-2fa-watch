@@ -62,6 +62,41 @@ class TransferStartupSocketTest {
             assertArrayEquals(tls, rest.array())
         } finally { handed.close() }
     }
+    @Test fun pairingFrameCarriesLocalArrivalAndLeavesFollowingTlsBytesUntouched() = Fixture().use { f ->
+        f.connect()
+        val payload = "PUBLIC SYNTHETIC PAKE_B".toByteArray()
+        val tls = byteArrayOf(22, 3, 3, 0, 1, 99)
+        write(requireNotNull(f.peer), packet(payload) + tls)
+        val before = f.now()
+        val frame = f.startup.readPairingFrame(f.now() + 180_000)
+        assertArrayEquals(payload, frame.payload)
+        assertTrue(frame.receivedAt in before..f.now())
+        assertEquals("PairingFrame(redacted)", frame.toString())
+        frame.payload.fill(0)
+        val socket = f.startup.takeSocket(f.now() + 5_000)
+        try {
+            socket.configureBlocking(true)
+            val rest = ByteBuffer.allocate(tls.size)
+            while (rest.hasRemaining()) assertTrue(socket.read(rest) > 0)
+            assertArrayEquals(tls, rest.array())
+        } finally { socket.close() }
+    }
+    @Test fun firstPairingPrefixByteStartsShortDeadlineInsteadOfTheCodeEntryWait() = Fixture().use { f ->
+        f.connect()
+        write(requireNotNull(f.peer), byteArrayOf(0))
+        val began = f.now()
+        val task = f.worker.submit { failure { f.startup.readPairingFrame(f.now() + 180_000) } }
+        // A partial prefix cannot hold the socket for the three-minute code-entry wait.
+        task.get(20, TimeUnit.SECONDS)
+        assertTrue(f.now() - began >= 15_000)
+        assertFalse(f.startup.cleanupFailed)
+        assertEquals(-1, requireNotNull(f.peer).read(ByteBuffer.allocate(1)))
+    }
+    @Test fun pairingWithoutAnyByteStillRespectsOriginalCodeExpiry() = Fixture().use { f ->
+        f.connect()
+        failure { f.startup.readPairingFrame(f.now() + 100) }
+        failure { f.startup.takeSocket(f.now() + 5_000) }
+    }
     @Test fun outgoingFramesRetainCallerBytesAndRejectEmptyOrOversizedPayloads() = Fixture().use { f ->
         f.connect(); val bytes = byteArrayOf(3, 4, 5)
         f.startup.writeFrame(bytes, f.now() + 5_000)
