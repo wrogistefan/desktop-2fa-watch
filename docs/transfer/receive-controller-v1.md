@@ -16,7 +16,13 @@ the existing protocol/preview/approval/session owner; it never approves accounts
 
 The controller exposes an ephemeral character-array display, owner and non-secret
 phase. UI must call `hideCode` on focus loss and `stop` on screen disposal/Lock.
-Authentication clears both the display and pairing owner. No code, owner or
+Stopping one attempt destroys only its issued code, leaving the screen's used
+attempt budget available for an explicit new attempt. The screen owner calls
+`TransferPairingScreen.close` when that opening ends. An old controller's Stop
+cannot close a successor's code or reset/refund attempts. Native API creation is
+provided lazily on the worker, only after reservation and strict CHALLENGE binding;
+initialization/dispatch cannot publish a code after local ownership is lost.
+Authentication clears both the display and issued code owner. No code, owner or
 pending account is saved in Android state. Only the external pairing screen's
 used-attempt count may survive recreation; no automatic PAKE retry occurs.
 

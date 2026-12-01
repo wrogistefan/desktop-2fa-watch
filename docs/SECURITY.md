@@ -1,5 +1,11 @@
 # Security Model
 
+An explicit receive attempt destroys only its own code; the external screen
+owner retains the same three-attempt budget and closes it on disposal. A stale
+Stop cannot affect the successor's code. Optional native API initialization now
+runs on a worker only after root reservation and strict CHALLENGE binding; a
+fresh local guard precedes code display. See [attempt-lifetime checks](testing/receive-attempt-lifetime-2026-12-01.md).
+
 Explicit receiver builds can show a local Watch v2 activation screen. It explains
 older-reader rejection, original-password/no-backup safety-copy recovery and loss
 of later additions on returning to that copy. Decline/Back/Lock do not consent;

@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   post-merge checks and manual dispatch. Supersede obsolete runs per PR/workflow
   and avoid duplicate feature-push/PR executions.
 
+### Receive attempt ownership
+
+- Preserve the pairing screen's used-attempt budget across explicit new attempts;
+  stale controller Stop destroys only its own code. Initialize the optional native
+  API off UI after root reservation and strict CHALLENGE validation.
+
 ### Explicit activation review UI
 
 - Add experimental receiver-build-only Watch v2 consent with older-reader,
