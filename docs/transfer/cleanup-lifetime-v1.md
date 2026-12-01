@@ -1,11 +1,15 @@
-# Receiver cleanup lifetime — owner decision pending
+# Receiver cleanup lifetime — accepted
+
+Owner selected the process-owned cleanup tail on 2026-12-01. The internal
+`TransferCleanupOwner` and lazy `ProcessTransferCleanup` now implement that
+ownership boundary. Full receiver/controller wiring remains pending.
 
 ## Concrete gap
 
 The accepted root reservation spans pre-TCP acquisition through final resource
 acknowledgment. Native, startup socket, reactor and Wi-Fi adapters retain unknown
 close state and report failure rather than releasing that reservation. Current
-helpers do not yet define the outer controller lifetime when an Activity/scope
+helpers did not define the outer controller lifetime when an Activity/scope
 is destroyed after such a failure. Losing resource handles while the static
 reservation remains would leave a permanently busy process without a retry path.
 
@@ -13,7 +17,7 @@ Normal successful cleanup already belongs in structured finally blocks. This
 decision concerns the failed/unfinished cleanup tail; it does not change manual
 unlock, protocol/session deadlines, code limits or the accepted single lease.
 
-## Recommended: process-owned cleanup tail
+## Selected: process-owned cleanup tail
 
 - The receive controller remains owned by the screen/lifecycle. Lock, Stop,
   cancellation or screen disposal immediately invalidate its logical owner and
@@ -41,7 +45,7 @@ unlock, protocol/session deadlines, code limits or the accepted single lease.
 This adds a narrow process lifetime for cleanup, not a process lifetime for an
 active receiving session. No Desktop, vault format, KDF or wire change is needed.
 
-## Alternative: fail closed until process exit
+## Considered alternative: fail closed until process exit
 
 Keep the failed resource owner reachable with the root reservation, expose an
 explicit blocked state and require actual process termination before another
@@ -50,7 +54,7 @@ This avoids a process cleanup-retry API but offers no recovery inside that
 process; closing the UI alone may not terminate it. Never clear app data or
 uninstall as a cleanup remedy.
 
-## Planned verification after the decision
+## Verification scope
 
 Use synthetic fake close failures and blocked workers to check Activity disposal,
 replacement Activity denied entry, one active retry, stale-record isolation,
@@ -59,5 +63,22 @@ closes, and no retry of authentication or storage work. Verify cancellation befo
 first dispatch and no automatic restart on recreation. Android lifecycle/device
 checks remain separate from JVM ownership tests.
 
-This document records a pending design choice; neither alternative is implemented
-by the receiverDebug packaging or pairing-screen helper commits.
+Acknowledgment is internal UI-dispatcher resource accounting: use the exact
+reservation's `transportClosed` after physical completion, not the disposed
+Activity's guarded network/session action. It must remain possible after Lock
+without reopening that session. A new foreground UI can obtain an opaque pending
+ticket and explicitly retry close only; it must check its own foreground/input
+guard. Never store that ticket in Android saved state or expose a retry triggered
+by a peer or a permission callback. Check cleanup status before new acquisition
+as well as retaining the existing root reservation.
+
+If UI acknowledgment throws after resources have closed, retain the record and
+retry only the idempotent acknowledgment. Do not close known-closed native/network
+resources again or invent a new success result. A canceled cleanup-process scope
+cannot accept new resources; ordinary Activity cancellation never owns that scope.
+
+No receiver entry point invokes this owner yet. Synthetic JVM tests model the
+resource tail; they do not prove actual Android Activity teardown or native/network
+cleanup under every platform failure.
+
+See [executed regression checks](../testing/transfer-cleanup-owner-2026-12-01.md).

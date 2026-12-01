@@ -297,3 +297,11 @@ explicit screen opening. It cannot itself enforce screen lifecycle or peer
 authentication: the future controller must retain the non-secret count through
 recreation, hide transient display copies and destroy codes on Lock/termination.
 No code is added to saved state, preferences, network plaintext or logs.
+
+The accepted [cleanup lifetime](transfer/cleanup-lifetime-v1.md) uses a process
+owner only for stopped resource teardown, never for a continuing receive session.
+Failed close or acknowledgment retains the record and root reservation. There
+is no automatic retry timer, persistence, service, wake lock or restart of PAKE,
+network reception or a vault transaction. A foreground UI may explicitly retry
+close with an opaque ticket; old Activity/session cancellation cannot release
+the reservation. Full receiver wiring must preserve these boundaries.
