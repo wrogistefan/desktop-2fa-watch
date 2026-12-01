@@ -11,6 +11,11 @@ binding a manually unlocked writable session. Its `startedAt` is the original
 Watch START timestamp, not constructor/reconnect time. `codeDisplayedAt` is the
 actual Watch display timestamp. These establish immutable 15-minute and
 three-minute monotonic cutoffs; a native handshake also has a 15-second budget.
+For PAKE_B received from a socket, pass `readPairingFrame.receivedAt` into
+`pakeB`: reading the rest of the frame, parsing and native processing share that
+same budget with TLS. Future, pre-code and expired observations fail closed.
+The legacy no-timestamp call retains its immediate-processing behavior for
+existing in-memory harnesses; a network controller must use the observed time.
 Native results are checked again before publication, so a slow successful call
 cannot bypass a cutoff. After first authentication, code expiry no longer ends
 the retained credential; original session expiry still does.

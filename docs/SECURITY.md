@@ -1,5 +1,11 @@
 # Security Model
 
+The internal PAKE_B reader distinguishes waiting for code entry from receiving
+an already-started response. Its first-byte observation fixes a 15-second
+remaining PAKE/TLS budget; native processing must use that observation rather
+than restart the clock after reading/parsing. This does not authenticate startup
+messages or enable a receiver. See [pairing deadline checks](testing/transfer-pairing-deadline-2026-12-01.md).
+
 After joining a channel's caller, its worker-only transport close retry retains
 failed socket/reactor cleanup without touching a credential handed to reconnect.
 The coordinator must still close its credential and Wi-Fi registration before
