@@ -16,6 +16,10 @@ import java.util.Base64
 
 /** Opt-in synthetic product-JNI/frame composition; no socket, account, vault or test-key API. */
 class NativeTransferPumpDeviceTest {
+    private companion object {
+        // Pinned C ABI core.h d2fa_tls_step: 1 = full profile-checked authentication, 0 = more I/O, -1 = failure.
+        const val TLS_AUTHENTICATED = 1
+    }
     private class Api : TransferNativeApi {
         private val binding = Class.forName("org.desktop2fa.transfer.NativeCore")
         private val instance = binding.getField("INSTANCE").get(null)
@@ -81,13 +85,15 @@ class NativeTransferPumpDeviceTest {
                         try { check(api.feed(bob, part) == part.size); active.consumedNetwork(part.size) }
                         finally { part.fill(0) }
                     }
-                    check(api.tlsStep(bob) >= 0)
+                    val serverState = api.tlsStep(bob)
+                    check(serverState >= 0)
                     while (true) {
                         val output = requireNotNull(api.drain(bob, 16384))
                         if (output.isEmpty()) break
                         try { active.receiveNetwork(output); active.advance() } finally { output.fill(0) }
                     }
-                    if (active.authenticated) {
+                    // Client Finished can still be queued when the client is already authenticated.
+                    if (active.authenticated && serverState == TLS_AUTHENTICATED) {
                         if (!offered) { check(active.offerFrame(payload, cutoff)); offered = true }
                         while (true) {
                             val bytes = requireNotNull(api.read(bob, 16384))
