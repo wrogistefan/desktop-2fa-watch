@@ -1,5 +1,12 @@
 # Security Model
 
+After joining a channel's caller, its worker-only transport close retry retains
+failed socket/reactor cleanup without touching a credential handed to reconnect.
+The coordinator must still close its credential and Wi-Fi registration before
+acknowledging the root receive reservation. This close-only capability cannot
+repeat authentication, account reception or a vault write; the receiver entry
+point remains disabled. See the [channel cleanup checks](testing/transfer-channel-cleanup-2026-12-01.md).
+
 The unused [Wi-Fi lease adapter](transfer/wifi-lease-v1.md) requests only explicit
 Wi-Fi, guards each socket binding and treats network replacement as loss rather
 than fallback. Stop invalidates binders immediately; failed unregister retains

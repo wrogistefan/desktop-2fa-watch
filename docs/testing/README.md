@@ -1,5 +1,8 @@
 # UI Test Reports
 
+The [channel cleanup regression](transfer-channel-cleanup-2026-12-01.md) covers
+the retained transport close capability and composition with process cleanup.
+
 The [process cleanup checks](transfer-cleanup-owner-2026-12-01.md) cover retained
 failed-close records, actual root reservation and physical Activity replacement.
 

@@ -41,6 +41,15 @@ Incoming/output/scheduling jobs are joined before the bridge returns. Native
 cleanup failure is observable and never releases the receive lease. A socket
 result alone does not authorize final resource acknowledgment.
 
+After joining the channel caller, the cleanup coordinator can use the worker-only
+`retryTransportClose` capability to retry the retained reactor/socket close.
+It returns false while `run` has not finished, remembers confirmed closure and
+never closes a native credential, reconnects or calls the storage/session owner.
+The coordinator must separately close its credential and Wi-Fi registration,
+and acknowledge the root reservation only after all resource closes succeed.
+This also permits a close-only record in the process cleanup owner; a failed
+credential close cannot release the reservation or repeat a transfer.
+
 Reconnect requires both retained native authentication and acceptance of that
 authentication by the session guard. The bridge conservatively ends an attempt
 if native authentication completed but UI acceptance did not. Reconnect clears

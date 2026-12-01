@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Process-owned receiver cleanup
 
+- Expose a joined channel's retained transport close for explicit cleanup retry,
+  without closing a credential transferred to reconnect or repeating a transfer.
 - Retain one failed cleanup record across screen destruction; retry only close
   and UI acknowledgment, preserve the root reservation until complete and reject
   stale/concurrent retries. Add a receiver-only physical lifecycle smoke fixture.
