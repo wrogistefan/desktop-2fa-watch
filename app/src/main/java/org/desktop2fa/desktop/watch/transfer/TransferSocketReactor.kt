@@ -108,6 +108,7 @@ internal class TransferSocketReactor(
             if (pump.networkBuffer() != null) interests = interests or SelectionKey.OP_WRITE
             key.interestOps(interests)
             val queuedDeadline = commands.minOfOrNull { it.deadline } ?: Long.MAX_VALUE
+            // All observations/cutoffs use local monotonic milliseconds, including selector timeout.
             val remaining = minOf(pump.nextDeadline(), queuedDeadline) - now()
             if (remaining <= 0) return Reason.EXPIRED
             if (stopping.get()) break
@@ -146,7 +147,10 @@ internal class TransferSocketReactor(
                 if (reason == Reason.IO || reason == Reason.STOPPED || reason == Reason.EXPIRED)
                     reconnectable = native.connectionLost(token)
                 else if (native.channelToken() === token) native.close()
-            } catch (_: Exception) { if (native.channelToken() === token) native.close() }
+            } catch (_: Exception) {
+                // A failed disconnect preserves reconnectable=false; it never authorizes fresh TLS.
+                if (native.channelToken() === token) native.close()
+            }
             finally { released = closeTransport() }
         }
         return Result(reason, reconnectable && released, released)
