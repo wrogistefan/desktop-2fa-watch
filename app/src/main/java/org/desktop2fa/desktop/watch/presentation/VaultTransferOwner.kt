@@ -86,7 +86,9 @@ internal class VaultTransferOwner private constructor(
     }
     fun invalid(code: TransferError) { if (guard()) execute(protocol.invalid(code)) }
     /** The Activity must count this local tap as user input before calling. */
-    fun approve(candidate: TransferAdditionCandidate) { if (guard()) execute(protocol.approve(candidate)) }
+    fun approve(candidate: TransferAdditionCandidate) {
+        if (guard() && review === candidate) execute(protocol.approve(candidate))
+    }
     /** Stale Back/Cancel and Lock callbacks must not act on a successor review. */
     fun cancelReview(candidate: TransferAdditionCandidate) {
         if (guard() && review === candidate) execute(protocol.cancel())

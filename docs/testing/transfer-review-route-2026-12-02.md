@@ -40,3 +40,19 @@ Initial sandbox build could not write the default Gradle wrapper lock directory;
 the build uses the existing user Gradle cache under the approved execution.
 The first APK verifier invocation lacked ANDROID_HOME; setting the existing SDK
 path allowed the verifier to pass. Neither failed invocation is a passing check.
+
+## Kilo accounting
+
+The initial a894766 review suggested checking `review === candidate` directly in
+approve(), consistently with Cancel/Lock. Accepted: the owner now rejects a stale
+approval at that boundary as well as in the existing protocol/storage checks.
+The reconnect regression exercises stale Approve/Cancel/Lock together and verifies
+that the fresh candidate remains current without a write. Re-review and exact-head
+CI must pass before merge; a green Kilo check alone is not an empty findings list.
+
+After this one-condition change, the Wrapper command above with
+`--tests org.desktop2fa.desktop.watch.presentation.VaultTransferOwnerTest` passed:
+27 focused cases, zero failures/errors/skips, both APK tasks passed. The ordinary
+APK offline/no-native guard passed again. The 609-case result above precedes this
+Kilo adjustment; hosted exact-head CI must run the full suite including the actual
+pinned Python bridge.
