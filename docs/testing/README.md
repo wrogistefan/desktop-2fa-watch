@@ -1,5 +1,10 @@
 # UI Test Reports
 
+The [2026-12-02 physical review checks](transfer-review-physical-2026-12-02.md)
+record isolated Watch review/component, approval, Cancel/Back, Lock and screen-off
+tests, initial harness failures and final results. They are local UI/storage
+evidence, not paired Desktop/network or complete ambient acceptance.
+
 The [review route checks](transfer-review-route-2026-12-02.md) cover exact
 candidate callbacks, invalidation and successor-safe cleanup. The actual
 MainActivity UI test is compiled; device execution remains NOT RUN.
