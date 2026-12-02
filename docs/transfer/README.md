@@ -1,5 +1,10 @@
 # Selected-account transfer: implementation handoff
 
+The [review route](review-ui-v1.md) now connects the secret-free review component
+to the live protocol owner in MainActivity's experimental UI (#105). Receive
+entry/network/discovery/permission wiring and final acceptance remain pending;
+this route does not enable reception in ordinary builds.
+
 The owner supplied [Desktop-2FA → Watch specification v0.3](desktop-2fa-transfer-v0.3.md)
 on 2026-11-12 and authorized implementation in separate branches/PRs, with review
 addressed before merge. That file is an unchanged copy of the supplied document.
@@ -141,4 +146,5 @@ passing the required real-Wear/all-platform gate.
 - [Optional native app build](native-app-build.md): explicitly enabled pinned JNI packaging, default-off offline app and artifact guards; no network/runtime receiver is enabled.
 
 - [Internal review component](review-ui-v1.md) (#103): secret-free complete account
-  metadata, add/skip decisions and explicit callbacks; app routing remains pending.
+  metadata, add/skip decisions and explicit callbacks; #105 adds the guarded
+  MainActivity review route. Receive entry remains pending.

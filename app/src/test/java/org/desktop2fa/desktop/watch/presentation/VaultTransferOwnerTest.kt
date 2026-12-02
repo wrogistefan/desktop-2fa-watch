@@ -97,7 +97,10 @@ class VaultTransferOwnerTest {
     }
     @Test fun completeSessionPublishesOnlyAfterLocalApprovalAndEveryStatusReloads() = Fixture().use { f ->
         val owner = f.open(); val candidate = f.review(); assertEquals(0, f.storage.writes)
+        assertSame(owner, f.ui { f.session.transferUiOwner })
+        assertSame(candidate, f.ui { f.session.transferUiOwner?.review })
         f.ui { owner.approve(candidate) }; f.phase(TransferProtocol.Phase.SAVED)
+        assertNull(f.ui { f.session.transferUiOwner?.review })
         assertEquals("RESULT", f.type()); assertEquals(1, f.storage.writes)
         repeat(2) { f.status(batch); f.phase(TransferProtocol.Phase.SAVED); assertEquals("RESULT", f.type()) }
         assertEquals(2, f.storage.statusReads); assertEquals(1, f.storage.writes)
@@ -183,10 +186,12 @@ class VaultTransferOwnerTest {
         val old = f.ui { requireNotNull(first.bind(sid, 900_000) { f.time }) }
         f.ui {
             old.transportClosed()
+            assertNull(f.session.transferUiOwner)
             val next = requireNotNull(VaultTransferOwner.reserve(f.session, f.scope) { true })
             f.reservation = next
             f.owner = requireNotNull(next.bind(sid, 900_000) { f.time })
             old.close(); old.authenticated(); old.transportClosed(); first.transportClosed()
+            assertSame(f.owner, f.session.transferUiOwner)
             assertFalse(next.invalidated.value)
             f.owner!!.authenticated()
         }
@@ -248,11 +253,35 @@ class VaultTransferOwnerTest {
     @Test fun disconnectedReviewRequiresStatusAndFreshConsent() = Fixture().use { f ->
         val owner = f.open(); val old = f.review()
         f.ui { owner.disconnected() }; assertSame(TransferEffect.CloseChannel, f.next())
+        assertNull(f.ui { f.session.transferUiOwner?.review })
         f.ready(); f.status(batch); f.phase(TransferProtocol.Phase.IDLE); assertEquals("UNKNOWN", f.type())
         f.ui { owner.receive(OFFER.toByteArray()) }; f.phase(TransferProtocol.Phase.REVIEW); assertEquals("REVIEW", f.type())
         val fresh = f.ui { requireNotNull(owner.review) }; assertNotSame(old, fresh)
-        f.ui { owner.approve(old) }; assertEquals(0, f.storage.writes)
+        f.ui { owner.approve(old); owner.cancelReview(old); owner.lockReview(old) }
+        assertEquals(0, f.storage.writes)
+        assertSame(fresh, f.ui { f.session.transferUiOwner?.review })
         f.ui { owner.approve(fresh) }; f.phase(TransferProtocol.Phase.SAVED); assertEquals("RESULT", f.type())
+    }
+    @Test fun reviewCancelDropsTheRouteWithoutSavingOrLocking() = Fixture().use { f ->
+        val owner = f.open(); val candidate = f.review()
+        f.ui { owner.cancelReview(candidate) }
+        assertNull(f.ui { f.session.transferUiOwner?.review })
+        assertNotNull(f.ui { f.session.activeVault })
+        assertEquals(0, f.storage.writes)
+    }
+    @Test fun reviewLockImmediatelyClearsTheRouteAndLateApprovalCannotSave() = Fixture().use { f ->
+        val owner = f.open(); val candidate = f.review()
+        f.ui { owner.lockReview(candidate); owner.approve(candidate) }
+        assertNull(f.ui { f.session.transferUiOwner })
+        assertNull(f.ui { f.session.activeVault })
+        assertEquals(0, f.storage.writes)
+    }
+    @Test fun localDeadlineWinsOverReviewTapAndClearsRoute() = Fixture().use { f ->
+        val owner = f.open(); val candidate = f.review()
+        f.ui { f.time = 60_000; owner.approve(candidate) }
+        assertNull(f.ui { f.session.transferUiOwner })
+        assertNull(f.ui { f.session.activeVault })
+        assertEquals(0, f.storage.writes)
     }
     @Test fun replacementChannelAuthenticatesImmediatelyAndStatusWaitsForOldWriter() = Fixture().use { f ->
         val owner = f.open(); val candidate = f.review(); val gate = Gate(); f.storage.atSave = { gate.block() }

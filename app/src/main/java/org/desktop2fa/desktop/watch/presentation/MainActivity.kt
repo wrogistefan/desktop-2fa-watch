@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -250,6 +251,8 @@ open class MainActivity : ComponentActivity() {
             }
             LaunchedEffect(session) { session.startup() }
             val scrollState = rememberScrollState()
+            val reviewOwner = session.transferUiOwner
+            val reviewCandidate = reviewOwner?.review
             with(session) {
                 if (isLoading || currentScreen == Screen.SPLASH) {
                     Column(
@@ -265,6 +268,15 @@ open class MainActivity : ComponentActivity() {
                         Text(text = "Loading Secure Vault...", color = Color(0xFF3B82F6))
                         operationNotice?.let { Text(it, color = Color(0xFFFCA5A5)) }
                         Button(onClick = { act { lock() } }) { Text("Lock Vault") }
+                    }
+                } else if (transferUiEnabled() && reviewOwner != null && reviewCandidate != null) {
+                    key(reviewCandidate) {
+                        TransferReviewScreen(
+                            candidate = reviewCandidate,
+                            onApprove = { act { reviewOwner.approve(reviewCandidate) } },
+                            onCancel = { act { reviewOwner.cancelReview(reviewCandidate) } },
+                            onLock = { act { reviewOwner.lockReview(reviewCandidate) } },
+                        )
                     }
                 } else if (transferUiEnabled() && transferMigrationReview != null) {
                     val migrationReview = requireNotNull(transferMigrationReview)

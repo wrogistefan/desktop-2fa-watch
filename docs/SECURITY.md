@@ -1,5 +1,11 @@
 # Security Model
 
+The [review route](transfer/review-ui-v1.md) binds MainActivity callbacks to the
+exact live protocol candidate and existing local input/deadline guards. Stale
+Cancel/Back or Lock cannot affect a replacement review. This adds no receive
+entry, network permission, wire/storage/cryptography change or persisted approval.
+Ordinary builds remain offline; device and paired acceptance remain required.
+
 The [Kilo reconciliation](testing/kilo-review-follow-up-2026-12-01.md) removes
 the native PAKE_B timestamp default: every caller must explicitly supply the
 original local first-byte observation. The network controller already forwards

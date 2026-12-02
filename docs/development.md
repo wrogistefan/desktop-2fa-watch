@@ -339,5 +339,11 @@ version exactly; PR/main/dispatch/concurrency invariants and git diff --check
 passed. Hosted CI must still verify the scheduling commit itself.
 
 Internal account preview: [component/caller contract](transfer/review-ui-v1.md).
-It is not routed from MainActivity; later receiver integration must bind the exact
-candidate to the guarded owner and preserve Lock/inactivity rules.
+
+## Transfer review route (#105)
+
+MainActivity uses the session-bound VaultTransferOwner only for a live REVIEW
+in the explicitly enabled experimental UI. Preserve exact candidate identity,
+local userAction guards and identity-checked cancellation/Lock when wiring the
+future receive entry. The route itself starts no receiver or network work.
+See [caller contract](transfer/review-ui-v1.md).

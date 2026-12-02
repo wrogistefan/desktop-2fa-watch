@@ -1,5 +1,9 @@
 # UI Test Reports
 
+The [review route checks](transfer-review-route-2026-12-02.md) cover exact
+candidate callbacks, invalidation and successor-safe cleanup. The actual
+MainActivity UI test is compiled; device execution remains NOT RUN.
+
 The [Kilo follow-up inventory and verification](kilo-review-follow-up-2026-12-01.md)
 accounts for all 49 inline threads from PRs #82–#100, distinguishes existing
 fixes from unmerged follow-up changes, and records justified retained behavior.
