@@ -22,24 +22,25 @@ internal class VaultReceiveController private constructor(
     private val cleanup: TransferCleanupOwner,
     private val ui: CoroutineDispatcher,
     private val worker: CoroutineDispatcher,
-) {
+    private val canDisplayCode: () -> Boolean,
+) : ManualReceiveAttempt {
     enum class Phase { WIFI, STARTUP, PAIRING, CHANNEL, CLOSED, CLEANUP_PENDING }
-    var phase by mutableStateOf(Phase.WIFI)
+    override var phase by mutableStateOf(Phase.WIFI)
         private set
-    var pairingCode by mutableStateOf<CharArray?>(null)
+    override var pairingCode by mutableStateOf<CharArray?>(null)
         private set
-    var owner by mutableStateOf<VaultTransferOwner?>(null)
+    override var owner by mutableStateOf<VaultTransferOwner?>(null)
         private set
     private val resources = Resources(TransferWifiLease(wifiPort, now), TransferStartupSocket(now))
     private val stopped = AtomicBoolean(false)
     private var codeExpiry: Job? = null
     private var issuedCode: TransferPairingScreen.Code? = null
-    lateinit var task: Job
+    override lateinit var task: Job
         private set
 
     /** Focus loss hides only the display copy; Stop/Lock must also call stop. */
-    fun hideCode() { pairingCode?.fill('\u0000'); pairingCode = null }
-    fun stop() {
+    override fun hideCode() { pairingCode?.fill('\u0000'); pairingCode = null }
+    override fun stop() {
         // Repeat wakeups intentionally: a stopped worker may have just published another owned adapter.
         stopped.set(true)
         codeExpiry?.cancel(); codeExpiry = null
@@ -98,6 +99,7 @@ internal class VaultReceiveController private constructor(
                     resources.checkRunning(); nativeApiProvider()
                 }
                 guard()
+                if (!canDisplayCode()) throw CancellationException("Pairing display unavailable")
                 val code = pairing.issue().also { issuedCode = it }
                 pairingCode = code.display()
                 phase = Phase.PAIRING
@@ -221,12 +223,13 @@ internal class VaultReceiveController private constructor(
             nativeApiProvider: () -> TransferNativeApi, wifiPort: TransferWifiPort, pairing: TransferPairingScreen,
             cleanup: TransferCleanupOwner = ProcessTransferCleanup.owner,
             ui: CoroutineDispatcher = Dispatchers.Main.immediate, worker: CoroutineDispatcher = Dispatchers.IO,
+            canDisplayCode: () -> Boolean = { true },
         ): VaultReceiveController? {
             if (cleanup.status.value != TransferCleanupOwner.Status.IDLE) return null
             val receiverScope = CoroutineScope(scope.coroutineContext + ui)
             val reservation = VaultTransferOwner.reserve(session, receiverScope, checkDeadline) ?: return null
             return VaultReceiveController(reservation, receiverScope, now, networkAction, nativeApiProvider, wifiPort, pairing,
-                cleanup, ui, worker).also { it.start(endpoint, expectedSid) }
+                cleanup, ui, worker, canDisplayCode).also { it.start(endpoint, expectedSid) }
         }
     }
 }

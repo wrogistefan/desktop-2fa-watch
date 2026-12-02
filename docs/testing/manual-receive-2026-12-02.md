@@ -1,0 +1,80 @@
+# Experimental manual receive integration checks — 2026-12-02 (#111)
+
+## Scope and threat analysis
+
+The real MainActivity now composes the existing manual-address form, guarded
+receive controller, review route and close-only cleanup UI. Only receiverDebug
+enables the entry. Ordinary debug/release remain offline; merely selecting the
+receiver Gradle carrier flag does not enable reception in those variants.
+
+The new authority boundary is local entry → permission → explicit Connect.
+Permission results cannot carry an endpoint or continuation. Every start rechecks
+the current opaque view, session generation, writable v2 state, deadline, current
+permission and cleanup ownership. No endpoint/code/approval is restored. Old form
+callbacks cannot control an attempt or a successor opening. Native initialization
+remains lazy after reservation and validated CHALLENGE. Focus is checked again
+after provider initialization before code issuance; losing it at that boundary
+cannot publish a new code or consume an attempt. Focus loss hides an existing
+display without refunding its screen budget. Explicit retries wait for joined
+work and preserve the original three-attempt budget.
+
+Stop/Lock/cancellation clears the view and requests stop, without acknowledging
+physical closure. The existing controller joins workers and retains failed
+close-only capabilities under the process cleanup owner. Cleanup UI uses exact
+tickets; it cannot start authentication, write storage or release a successor.
+Session-change observation and joining stay on the explicit UI dispatcher even
+when a parent supplies a worker dispatcher. Parent cancellation ends local consent.
+
+No protocol/cryptographic/KDF/vault format, migration, backup or Desktop API
+change. Existing review approval and storage outcome handling remain authoritative.
+This analysis and the tests are not a security audit. Rendering makes transient
+JVM String copies; guaranteed erasure is not claimed.
+
+## Local checks
+
+The repository Wrapper uses `--gradle-user-home C:/Users/lukas/.gradle` on this
+Windows machine. Final results are recorded below after the run completes.
+
+- `:app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace`:
+  final run pending.
+- Focused classes: ManualReceiveSessionTest covers permission without reservation,
+  stale/repeated actions, Lock, busy root lease until physical completion,
+  three-attempt budget, hidden display, expiry, locked/v1/disposed state, cleanup,
+  explicit UI confinement and parent cancellation. VaultReceiveControllerTest adds
+  focus loss during lazy provider creation. Its authenticated-deadline test now
+  sends synthetic PING/PONG while advancing time; a single three-minute jump also
+  expired the unrelated inbound-idle budget and produced a failed assertion.
+- Native-enabled debug, receiverDebug and receiver AndroidTest Kotlin compilation:
+  final run pending. This is compilation, not a local all-ABI native APK build.
+- Default offline/no-native APK verifier: final run pending.
+
+## Wear emulator checks
+
+Read-only, no-snapshot Wear_OS_Large_Round API 37 emulator, 454×454. Separate local
+application ID `org.desktop2fa.desktop.watch.receivecheck20261202` and matching
+test ID, selected only by an untracked local Gradle init script. Only these own
+packages were installed. Each test created an encrypted empty synthetic v2 vault
+in its isolated cache directory and asserted that its bytes were unchanged.
+No user's vault or physical Watch was accessed.
+
+`ManualReceiveRouteDeviceTest` exercises actual MainActivity navigation with
+synthetic permission and attempt ports, plus the real process reservation:
+
+1. Ordinary app has no Receive entry.
+2. Permission grant alone does not start; another Connect is required; Lock clears
+   the code, session and receive route.
+3. Activity recreation restores neither pairing nor local receive consent.
+
+An initial run passed 2/3: the test did not scroll the lazy main list to materialize
+the Receive entry. After correcting that harness, runs passed 3/3 (186.126 s and
+82.472 s). A final run after explicit UI/cancellation regressions is pending.
+These are controlled integration UI tests, not real LAN/native transfers.
+
+## Remaining acceptance
+
+Not run here: real API 37 permission dialog/revocation, actual Wi-Fi loss/routing,
+radio/OEM behavior, real JNI over the LAN, paired Desktop→Watch approval/save,
+physical Watch/ambient acceptance or final T0–T12. CI must check ordinary/native/
+receiver packaging and all three native ABIs for the actual PR head; Kilo summary
+and inline threads must also be clear before merge. Real-secret reception/release
+remains gated by those final paired/platform/security checks.

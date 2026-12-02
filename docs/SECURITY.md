@@ -1,10 +1,21 @@
 # Security Model
 
+The [experimental manual receive route](transfer/manual-receive-v1.md) now connects
+the existing controller in receiverDebug only. Ordinary debug/release keep their
+receiver flag false even when the carrier build is requested. API 37 LAN consent
+is checked before startup and each incoming action; a permission result contains
+no endpoint/session continuation and never starts reception. Opaque view tickets
+reject queued form/progress actions after transitions, retry or reopening. Lock
+clears the vault before requesting teardown; focus loss hides the code. Failed
+physical cleanup retains the existing reservation with explicit close-only retry.
+This is synthetic-account experimental functionality, not real-secret acceptance
+or a security audit. No wire/storage/KDF/TOTP change or Desktop migration is added.
+
 The [manual target form](transfer/manual-address-ui-v1.md) uses numeric IPv4
 validation without DNS or socket I/O. It requires the caller's local session
 guard for edits and actions; neither IME Done nor a valid address grants receive
-consent, peer authentication or account approval. It has no app route yet and
-adds no permission, crypto/storage/wire change or migration.
+consent, peer authentication or account approval. Its receiverDebug route is
+described above; no ordinary permission or crypto/storage/wire change is added.
 
 The [review route](transfer/review-ui-v1.md) binds MainActivity callbacks to the
 exact live protocol candidate and existing local input/deadline guards. Stale
@@ -37,8 +48,9 @@ The internal [receive controller](transfer/receive-controller-v1.md) reserves
 before Wi-Fi/TCP, validates startup context before code generation, preserves
 original pairing/session clocks and enters account processing only through full
 guarded TLS. Lock and network loss stop logically before joined resource cleanup;
-failed closure retains the root lease. No app entry invokes it or adds network
-permission. Synthetic loopback tests do not establish device/paired acceptance.
+failed closure retains the root lease. The experimental manual route invokes it;
+ordinary builds stay offline. Synthetic loopback/UI tests do not establish
+device/paired acceptance.
 
 The internal PAKE_B reader distinguishes waiting for code entry from receiving
 an already-started response. Its first-byte observation fixes a 15-second
@@ -341,7 +353,8 @@ its variant manifest, requires the pinned native implementation and is visibly
 marked SYNTHETIC. It shares the debug application identity: updates preserve
 existing data, so test code must use isolated synthetic hosts and must never
 open user storage. Ordinary debug/release remain offline. Packaging does not
-enable a receiver entry point or authorize real-secret reception. See
+authorize real-secret reception. The experimental manual entry remains subject
+to the final acceptance gates. See
 [receiver build boundaries](transfer/receiver-debug.md) for flags and limits.
 
 The internal [pairing-screen owner](transfer/pairing-screen-v1.md) generates

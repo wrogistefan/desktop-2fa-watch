@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Experimental manual receive integration
+
+- Connect the manual target form to the guarded receiver in receiverDebug only,
+  with explicit LAN permission handling, pairing/progress/result screens and
+  close-only cleanup recovery. Permission results never start a connection.
+- Preserve Lock, stale-view rejection, three-attempt budgets and separate account
+  approval. Ordinary debug/release remain offline; real-secret release is gated
+  on final security/platform and paired Desktop acceptance.
+
 ### Internal manual transfer address form
 
 - Add a guarded two-step IPv4/port form with explicit Connect, Cancel/Back and

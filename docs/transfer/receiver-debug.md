@@ -18,10 +18,12 @@ and version suffix. Only its manifest adds INTERNET, ACCESS_NETWORK_STATE,
 CHANGE_NETWORK_STATE and ACCESS_LOCAL_NETWORK. Existing backup exclusions,
 vault format and manual unlock policy still apply.
 
-This is packaging and a platform smoke test, not a complete receiver UI. It does
-not start discovery, TCP or reception on launch. Android 37 runtime LAN consent
-still needs explicit handling before a future controller starts network work.
-Real-secret reception and release remain gated by final acceptance.
+The [manual receiver UI](manual-receive-v1.md) now starts the existing controller
+only after local entry, writable v2, explicit Connect and current permission.
+It starts no discovery/TCP/reception on launch, unlock or a permission result.
+Only receiverDebug sets the receiver UI flag; ordinary debug/release remain off
+even with the carrier Gradle option present. Real-secret reception and release
+remain gated by final acceptance; use synthetic accounts only.
 
 Verify this APK with `native/poc/verify_android_poc.py --watch-app --receiver-debug`.
 Rebuild ordinary debug without either flag and use `--watch-app --without-native

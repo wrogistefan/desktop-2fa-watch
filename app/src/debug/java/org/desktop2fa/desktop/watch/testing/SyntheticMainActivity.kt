@@ -5,6 +5,11 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import org.desktop2fa.desktop.watch.presentation.MainActivity
 import org.desktop2fa.desktop.watch.presentation.VaultSessionStorage
+import org.desktop2fa.desktop.watch.presentation.VaultSession
+import org.desktop2fa.desktop.watch.presentation.ManualReceiveAttempt
+import org.desktop2fa.desktop.watch.transfer.TransferSocketEndpoint
+import org.desktop2fa.desktop.watch.transfer.TransferPairingScreen
+import kotlinx.coroutines.CoroutineScope
 import org.desktop2fa.desktop.watch.presentation.AccountAdditionCandidate
 import org.desktop2fa.desktop.watch.vault.VaultSecurityManager
 import java.io.File
@@ -39,6 +44,20 @@ internal class SyntheticWatchContext(base: Context, val directory: File) : Conte
 
 /** Non-exported debug host uses the production screen and callbacks unchanged. */
 open class SyntheticMainActivity : MainActivity() {
+    internal var transferPermission: Boolean? = null
+    internal var permissionRequests = 0
+    internal var receiveFactory: ((VaultSession, CoroutineScope, TransferSocketEndpoint,
+        TransferPairingScreen) -> ManualReceiveAttempt?)? = null
+    internal override fun hasTransferLanPermission() = transferPermission ?: super.hasTransferLanPermission()
+    internal override fun requestTransferLanPermission() {
+        if (transferPermission != null) permissionRequests++ else super.requestTransferLanPermission()
+    }
+    internal override fun openReceiveAttempt(session: VaultSession, scope: CoroutineScope,
+        endpoint: TransferSocketEndpoint, pairing: TransferPairingScreen): ManualReceiveAttempt? {
+        val factory = receiveFactory
+        return if (factory != null) factory(session, scope, endpoint, pairing)
+            else super.openReceiveAttempt(session, scope, endpoint, pairing)
+    }
     override fun transferUiEnabled(): Boolean =
         intent.getBooleanExtra("syntheticTransferUi", false) || super.transferUiEnabled()
     override fun onCreate(savedInstanceState: android.os.Bundle?) {

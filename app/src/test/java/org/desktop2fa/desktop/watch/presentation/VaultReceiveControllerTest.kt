@@ -86,6 +86,8 @@ class VaultReceiveControllerTest {
         fun waitFor(condition: () -> Boolean) = runBlocking {
             withTimeout(5_000) { while (!condition()) delay(1) }
         }
+        @Volatile var allowCode = true
+        var afterProvider: (() -> Unit)? = null
         fun launch(receiveScope: CoroutineScope = scope, expectConnection: Boolean = true) {
             val endpoint = TransferSocketEndpoint.parse("127.0.0.1", (server.localAddress as InetSocketAddress).port)
             controller = ui { VaultReceiveController.open(session, receiveScope, endpoint, sid, ::now,
@@ -93,7 +95,8 @@ class VaultReceiveControllerTest {
                     expectedGateThread?.let { check(Thread.currentThread() === it) { "Synthetic UI gate thread" } }
                     if (rejectNetworkGate || session.activeVault == null) false else { action(); true }
                 },
-                { factoryCalls.incrementAndGet(); api }, wifi, pairing, cleanup, ui, io) }
+                { factoryCalls.incrementAndGet(); afterProvider?.invoke(); api }, wifi, pairing, cleanup, ui, io,
+                canDisplayCode = { allowCode }) }
             assertNotNull(controller)
             if (expectConnection) waitFor { server.accept()?.also { peer = it.apply { configureBlocking(false) } } != null }
         }
@@ -177,6 +180,13 @@ class VaultReceiveControllerTest {
         assertEquals(0, f.api.creates.get()); assertEquals(0, f.factoryCalls.get())
         assertEquals(1, f.registrationCloses.get())
     }
+    @Test fun focusLostDuringProviderInitializationCannotIssueOrPublishACode() = Fixture().use { f ->
+        f.afterProvider = { f.allowCode = false }
+        f.launch(); f.challenge(); f.join()
+        f.ui { assertNull(f.controller!!.pairingCode); assertEquals(0, f.pairing.usedAttempts) }
+        assertEquals(1, f.factoryCalls.get()); assertEquals(0, f.api.creates.get())
+        assertEquals(1, f.registrationCloses.get())
+    }
     @Test fun rejectedEmptySessionGateStopsBeforeWifiSocketCodeOrNativeWork() = Fixture().use { f ->
         f.rejectNetworkGate = true
         f.launch(expectConnection = false); f.join()
@@ -206,7 +216,13 @@ class VaultReceiveControllerTest {
     }
     @Test fun authenticatedSessionSurvivesFormerPairingCodeDeadline() = Fixture().use { f ->
         f.launch(); f.authenticate()
-        f.clockAdvance.addAndGet(180_001)
+        // Keep the authenticated channel alive while crossing the former code deadline.
+        // A single three-minute jump also expires the independent inbound-idle budget.
+        repeat(19) {
+            f.clockAdvance.addAndGet(10_000)
+            f.send("""{"v":1,"type":"PING"}""")
+            assertEquals("PONG", f.receive()["type"]!!.jsonPrimitive.content)
+        }
         runBlocking { delay(1_100) }
         f.ui {
             assertNull(f.controller!!.pairingCode)

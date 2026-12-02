@@ -1,5 +1,10 @@
 # Selected-account transfer: implementation handoff
 
+The [manual receive integration](manual-receive-v1.md) now invokes the controller
+from an explicit local receiverDebug action, with permission, view/session guards,
+pairing/progress and retained cleanup UI. Ordinary builds remain offline. Discovery
+and full paired/security/platform acceptance remain pending (#111).
+
 The [internal manual-address form](manual-address-ui-v1.md) supplies the required
 numeric IPv4/port fallback with explicit local Connect and no IME submission.
 It is not routed or connected to networking yet (#109).
@@ -40,12 +45,12 @@ records the close_notify/pending-write/product-binding corrections and the
 required coordinated Desktop adapter/source-pin follow-up. It is not paired
 receiver acceptance.
 
-**Current state:** the v2 storage codec, receipt validation and receipt-preserving
-manual candidates are implemented. The isolated native proof of concept is merged separately. The explicit
-migration backend is implemented but has no app entry point; read-only archive
-recovery and internal transfer planning/approval ownership in the password session
-are implemented. The confirmation UI and network receiver remain pending. No receiver or network
-permission is enabled in the app. The owner accepted
+**Current state:** v2 storage, receipt validation, receipt-preserving manual
+candidates, explicit migration consent, read-only recovery, the guarded controller
+and review UI are implemented. receiverDebug has an explicit manual IPv4/port
+entry with permission, pairing and cleanup handling. Ordinary builds stay offline.
+Discovery and full paired/security/platform acceptance remain pending; this is
+not real-secret readiness. The owner accepted
 the [v2 format, migration and recovery design](vault-v2-proposal.md) on
 2026-11-12 after reviewing its Desktop compatibility consequences, and required
 explicit documentation. Design approval is not an implementation or release result;

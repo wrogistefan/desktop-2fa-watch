@@ -38,9 +38,9 @@ ownership must stay held. Late callbacks cannot restore readiness. Android's
 documented [automatic timeout release](https://developer.android.com/reference/android/net/ConnectivityManager#requestNetwork(android.net.NetworkRequest,android.net.ConnectivityManager.NetworkCallback,int))
 is recognized; unknown close failures are not guessed successful.
 
-No app entry point invokes these classes yet and ordinary app permissions remain
-unchanged/offline. The controller must implement explicit consent and permission
-flow before invoking them. Android 37 LAN permission/system-picker behavior,
+The [experimental manual route](manual-receive-v1.md) now invokes these classes
+after local consent and permission checks. Ordinary app permissions remain
+unchanged/offline. Android 37 actual LAN permission/system-picker behavior,
 network-scoped discovery, physical binding/loss and paired transfer remain
 separate integration/acceptance work. See [checks](../testing/transfer-wifi-lease-2026-11-30.md).
 

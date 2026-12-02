@@ -17,6 +17,11 @@ import android.content.Context
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import androidx.compose.runtime.collectAsState
+import org.desktop2fa.desktop.watch.transfer.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,6 +71,37 @@ open class MainActivity : ComponentActivity() {
 
     internal var currentSession: VaultSession? = null
         private set
+    internal var currentReceive: ManualReceiveSession? = null
+        private set
+    private var lanPermissionPending by mutableStateOf(false)
+    private var lanPermissionNotice by mutableStateOf<String?>(null)
+    private val lanPermissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // No endpoint, session, code or continuation is retained by this callback.
+        lanPermissionPending = false
+        lanPermissionNotice = if (granted) "Local network access granted. Tap Connect to start."
+            else "Local network access denied. Allow it in app settings, then tap Connect again."
+    }
+    internal open fun hasTransferLanPermission(): Boolean = Build.VERSION.SDK_INT < 37 ||
+        checkSelfPermission("android.permission.ACCESS_LOCAL_NETWORK") == PackageManager.PERMISSION_GRANTED
+    internal open fun requestTransferLanPermission() {
+        if (lanPermissionPending || Build.VERSION.SDK_INT < 37) return
+        lanPermissionPending = true
+        lanPermissionNotice = "Allow local network access to connect to the Desktop address."
+        try { lanPermissionRequest.launch("android.permission.ACCESS_LOCAL_NETWORK") }
+        catch (_: Exception) { lanPermissionPending = false; lanPermissionNotice = "Could not request local network access. No connection started." }
+    }
+    /** Test hosts can replace the whole attempt; ordinary builds never invoke network/native work. */
+    internal open fun openReceiveAttempt(session: VaultSession, scope: kotlinx.coroutines.CoroutineScope,
+        endpoint: TransferSocketEndpoint, pairing: TransferPairingScreen): ManualReceiveAttempt? {
+        if (!BuildConfig.TRANSFER_RECEIVER_ENABLED || !hasTransferLanPermission()) return null
+        val connectivity = getSystemService(ConnectivityManager::class.java) ?: return null
+        val token = session.uiToken()
+        return VaultReceiveController.open(session, scope, endpoint, null, { monotonicMillis() },
+            { hasTransferLanPermission() && checkSessionDeadline() },
+            { action -> hasTransferLanPermission() && networkAction(session, token, action) },
+            ::createWatchTransferNativeApi, AndroidTransferWifiPort(connectivity), pairing,
+            canDisplayCode = { codesActive })
+    }
 
     internal open fun createSessionStorage(context: Context): VaultSessionStorage =
         VaultSessionStorage(File(context.filesDir, "vault.d2fa"), context.noBackupFilesDir) { VaultSecurityManager.clearPassword(context) }
@@ -103,6 +139,7 @@ open class MainActivity : ComponentActivity() {
         timeoutJob?.cancel()
         val session = currentSession
         if (session == null) lockBeforeBinding = true else session.lock()
+        currentReceive?.close()
     }
 
     internal fun checkSessionDeadline(): Boolean {
@@ -171,6 +208,7 @@ open class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        currentReceive?.hideCode()
         resumed = false // Pause/focus loss alone is not departure, including extract IME.
         checkSessionDeadline() // Device lock/expired time still wins over an IME transition.
         super.onPause()
@@ -189,6 +227,7 @@ open class MainActivity : ComponentActivity() {
         checkSessionDeadline()
         // The callback is authoritative during the focus transition itself.
         focused = hasFocus
+        if (!hasFocus) currentReceive?.hideCode()
         if (hasFocus) clockRevision++
     }
 
@@ -241,12 +280,25 @@ open class MainActivity : ComponentActivity() {
             }
             val uiToken = session.uiToken()
             val act: (() -> Unit) -> Unit = { action -> userAction(session, uiToken, action) }
+            val cleanup = if (transferUiEnabled()) ProcessTransferCleanup.owner else null
+            val cleanupStatus = if (cleanup != null) cleanup.status.collectAsState().value else null
+            val receive = remember(session) {
+                cleanup?.let { ManualReceiveSession(session, coroutineScope, { monotonicMillis() },
+                    { checkSessionDeadline() && codesActive }, { hasTransferLanPermission() }, it,
+                    createAttempt = { endpoint, pairing -> openReceiveAttempt(session, coroutineScope, endpoint, pairing) }) }
+            }
+            LaunchedEffect(codesActive) { if (!codesActive) receive?.hideCode() }
             DisposableEffect(session) {
                 currentSession = session
+                currentReceive = receive
                 if (lockBeforeBinding) { lockBeforeBinding = false; session.lock() }
                 onDispose {
-                    session.dispose()
-                    if (currentSession === session) currentSession = null
+                    try { receive?.dispose() }
+                    finally {
+                        if (currentReceive === receive) currentReceive = null
+                        session.dispose()
+                        if (currentSession === session) currentSession = null
+                    }
                 }
             }
             LaunchedEffect(session) { session.startup() }
@@ -268,6 +320,7 @@ open class MainActivity : ComponentActivity() {
                         Text(text = "Loading Secure Vault...", color = Color(0xFF3B82F6))
                         operationNotice?.let { Text(it, color = Color(0xFFFCA5A5)) }
                         Button(onClick = { act { lock() } }) { Text("Lock Vault") }
+                        TransferCleanupAction(cleanup, cleanupStatus, act)
                     }
                 } else if (transferUiEnabled() && reviewOwner != null && reviewCandidate != null) {
                     key(reviewCandidate) {
@@ -285,6 +338,23 @@ open class MainActivity : ComponentActivity() {
                         onDecline = { act { cancelTransferMigration(migrationReview) } },
                         onLock = { act { lock() } },
                     )
+                } else if (receive?.isCurrent() == true) {
+                    val ticket = receive.ticket
+                    val close = { if (receive.isCurrent(ticket)) receive.close() }
+                    val lockReceive = { if (receive.isCurrent(ticket)) { session.lock(); receive.close() } }
+                    if (receive.attempt == null) {
+                        TransferManualAddressScreen(act,
+                                onConnect = { endpoint ->
+                                    if (receive.connect(ticket, endpoint) == ManualReceiveSession.Start.PERMISSION_REQUIRED)
+                                        requestTransferLanPermission()
+                                }, onCancel = close, onLock = lockReceive,
+                                busy = lanPermissionPending || cleanupStatus != TransferCleanupOwner.Status.IDLE,
+                                notices = {
+                                    Text("Synthetic test accounts only. Experimental receiver.", color = Color(0xFFFCA5A5))
+                                    (receive.notice ?: lanPermissionNotice)?.let { Text(it, color = Color(0xFFFCA5A5)) }
+                                    TransferCleanupAction(cleanup, cleanupStatus, act)
+                                })
+                    } else ManualReceiveProgress(receive, session, codesActive, cleanup, cleanupStatus, act, close, lockReceive)
                 } else {
                     when (currentScreen) {
                         Screen.SPLASH -> {}
@@ -292,6 +362,7 @@ open class MainActivity : ComponentActivity() {
                         Screen.STORAGE_ERROR -> StorageErrorScreen(
                             listOfNotNull(errorMessage, cacheWarning, operationNotice).joinToString("\n").ifBlank { null },
                             onRetry = { act { startup() } }, onRecovery = { act { listRecovery() } }, busy = operationPending,
+                            extraActions = { TransferCleanupAction(cleanup, cleanupStatus, act) },
                         )
 
                         Screen.RECOVERY -> RecoveryScreen(
@@ -412,6 +483,7 @@ open class MainActivity : ComponentActivity() {
                                 ) {
                                     Text("Unlock")
                                 }
+                                TransferCleanupAction(cleanup, cleanupStatus, act)
                                 if (errorMessage != null) {
                                     Button(onClick = { act { listRecovery() } }, enabled = !operationPending) {
                                         Text("Review recovery files")
@@ -503,6 +575,14 @@ open class MainActivity : ComponentActivity() {
                                                     Text("Prepare transfer storage")
                                                 }
                                             }
+                                            if (receive != null && recoverySource == null && activeVault?.data?.version == 2) {
+                                                Spacer(modifier = Modifier.height(4.dp))
+                                                Button(onClick = { act { lanPermissionNotice = null; receive.open() } },
+                                                    enabled = !operationPending && cleanupStatus == TransferCleanupOwner.Status.IDLE && transferUiOwner == null) {
+                                                    Text("Receive from Desktop")
+                                                }
+                                            }
+                                            TransferCleanupAction(cleanup, cleanupStatus, act)
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Button(onClick = { act { lock() } }) { Text("Lock Vault") }
                                             if (successMessage != null) {
