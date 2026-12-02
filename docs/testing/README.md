@@ -1,5 +1,9 @@
 # UI Test Reports
 
+The [manual-address component checks](transfer-manual-address-2026-12-02.md)
+record JVM validation and five passing read-only Wear emulator UI cases. They
+do not establish receiver routing, permissions or physical/paired acceptance.
+
 The [2026-12-02 physical review checks](transfer-review-physical-2026-12-02.md)
 record isolated Watch review/component, approval, Cancel/Back, Lock and screen-off
 tests, initial harness failures and final results. They are local UI/storage

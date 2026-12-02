@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Internal manual transfer address form
+
+- Add a guarded two-step IPv4/port form with explicit Connect, Cancel/Back and
+  Lock actions. IME Next/Done never starts a connection. Receiver routing and
+  platform permission/network integration remain pending.
+
 ### Transfer review routing
 
 - Route the exact live protocol review in the experimental Watch UI. Guard

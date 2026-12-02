@@ -347,3 +347,11 @@ in the explicitly enabled experimental UI. Preserve exact candidate identity,
 local userAction guards and identity-checked cancellation/Lock when wiring the
 future receive entry. The route itself starts no receiver or network work.
 See [caller contract](transfer/review-ui-v1.md).
+
+## Manual transfer address component (#109)
+
+The [manual-address caller contract](transfer/manual-address-ui-v1.md) specifies
+the required local action wrapper, fresh screen/session ownership, explicit
+Connect tap and future permission/Wi-Fi/reservation checks. The component has no
+MainActivity route and starts no network work. Its in-memory draft reuses the
+existing numeric IPv4 endpoint parser and never resolves a hostname.
