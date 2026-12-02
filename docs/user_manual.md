@@ -253,3 +253,11 @@ Approve transfer confirms that exact batch; Cancel transfer (or Back) discards
 the review, and Lock Vault locks immediately. A disconnected or expired review
 cannot be reused. This integration does not yet add a user-facing receive entry;
 ordinary builds remain offline. Final Watch/Desktop acceptance is still pending.
+
+## Manual Desktop address component
+
+Development now includes an internal two-step form for the IPv4 address and port
+shown on Desktop. Next changes the field; Done closes the keyboard. A separate
+Connect button requests connection, and account approval remains a later step.
+This component is not yet exposed as an available receive flow. Ordinary builds
+remain offline; platform/network integration and paired acceptance are pending.

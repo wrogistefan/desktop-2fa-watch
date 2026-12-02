@@ -1,5 +1,11 @@
 # Security Model
 
+The [manual target form](transfer/manual-address-ui-v1.md) uses numeric IPv4
+validation without DNS or socket I/O. It requires the caller's local session
+guard for edits and actions; neither IME Done nor a valid address grants receive
+consent, peer authentication or account approval. It has no app route yet and
+adds no permission, crypto/storage/wire change or migration.
+
 The [review route](transfer/review-ui-v1.md) binds MainActivity callbacks to the
 exact live protocol candidate and existing local input/deadline guards. Stale
 Cancel/Back or Lock cannot affect a replacement review. This adds no receive

@@ -1,5 +1,9 @@
 # Selected-account transfer: implementation handoff
 
+The [internal manual-address form](manual-address-ui-v1.md) supplies the required
+numeric IPv4/port fallback with explicit local Connect and no IME submission.
+It is not routed or connected to networking yet (#109).
+
 The [review route](review-ui-v1.md) now connects the secret-free review component
 to the live protocol owner in MainActivity's experimental UI (#105). Receive
 entry/network/discovery/permission wiring and final acceptance remain pending;
