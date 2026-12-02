@@ -346,3 +346,7 @@ is no automatic retry timer, persistence, service, wake lock or restart of PAKE,
 network reception or a vault transaction. A foreground UI may explicitly retry
 close with an opaque ticket; old Activity/session cancellation cannot release
 the reservation. Full receiver wiring must preserve these boundaries.
+
+The internal transfer-review component exposes metadata only and requires a local
+approval tap. App routing/lifecycle integration remains pending; no receiver is
+enabled by it. See [review contract](transfer/review-ui-v1.md).

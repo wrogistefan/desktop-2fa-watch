@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Internal transfer review component
+
+- Add complete secret-free incoming account metadata and a scrollable review screen
+  with explicit approval, cancellation and Lock callbacks. App routing remains pending.
+
 ### Kilo review reconciliation
 
 - Require an explicit locally observed first-byte timestamp at every native

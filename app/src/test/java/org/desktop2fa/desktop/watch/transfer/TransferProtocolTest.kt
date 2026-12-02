@@ -63,7 +63,7 @@ class TransferProtocolTest {
     }
     @Test fun localExactReviewApprovalAndConfirmedSaveProduceResult() {
         val p = protocol(); val candidate = reviewing(p)
-        assertTrue(p.approve(TransferAdditionCandidate(VaultData(2), emptyList(), candidate.receipt)).isEmpty())
+        assertTrue(p.approve(TransferAdditionCandidate(VaultData(2), emptyList(), candidate.receipt, emptyList())).isEmpty())
         val save = p.approve(candidate).single() as TransferEffect.Save
         assertSame(candidate, save.candidate)
         val result = p.committed(save.token, TransferCommitResult.Saved(candidate.receipt, null, false))

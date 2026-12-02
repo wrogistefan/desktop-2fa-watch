@@ -158,3 +158,5 @@ containment tests, including the limits of metadata-based checks.
 - [Transfer owner adapter (2026-11-13)](transfer-owner-2026-11-13.md): synthetic end-to-end protocol/session integration and blocked-writer/lifecycle cases.
 
 - [Optional native app packaging (2026-11-13)](transfer-native-app-2026-11-13.md): generated APK identities, ABIs, exports, licenses and off/on/off isolation.
+
+- [Transfer review component — 2026-12-01](transfer-review-ui-2026-12-01.md): metadata and prepared UI coverage; device checks NOT RUN.

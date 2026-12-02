@@ -16,13 +16,23 @@ internal sealed interface TransferPreparation {
     }
 }
 
+/** Display metadata only: no key, current code, digest or payload reference. */
+internal class TransferReviewItem(
+    val issuer: String, val account: String, val algorithm: String,
+    val digits: Int, val period: Int, val willAdd: Boolean,
+) {
+    override fun toString() = "TransferReviewItem(redacted)"
+}
+
 internal class TransferAdditionCandidate internal constructor(
-    baseline: VaultData, additions: List<TotpEntry>, receipt: TransferReceipt,
+    baseline: VaultData, additions: List<TotpEntry>, receipt: TransferReceipt, reviewItems: List<TransferReviewItem>,
 ) {
     private val entries = baseline.entries.toList()
     private val receipts = baseline.transferReceipts.map { it.snapshot() }
     private val added = additions.toList()
     private val savedReceipt = receipt.snapshot()
+    private val ownedReview = reviewItems.toList()
+    val reviewItems get() = ownedReview.toList()
     val receipt get() = savedReceipt.snapshot()
     fun matches(current: VaultData) = current.version == 2 && current.entries == entries &&
         current.transferReceipts == receipts
@@ -92,8 +102,14 @@ internal object TransferPlanner {
             if (parameterConflicts.isNotEmpty()) throw TransferValidationFailure(TransferError.PARAMETER_CONFLICT,
                 parameterConflicts.distinct())
             if (nameConflicts.isNotEmpty()) throw TransferValidationFailure(TransferError.NAME_CONFLICT, nameConflicts.distinct())
+            val addedSet = addedIds.toSet()
+            val preview = incoming.map { item ->
+                val entry = item.entry
+                TransferReviewItem(requireNotNull(entry.issuer), requireNotNull(entry.accountName),
+                    entry.algorithm, entry.digits, entry.period, item.itemId in addedSet)
+            }
             return TransferPreparation.Review(TransferAdditionCandidate(baseline, additions,
-                TransferReceipt(offer.transferId, offer.sha256, addedIds, skippedIds)))
+                TransferReceipt(offer.transferId, offer.sha256, addedIds, skippedIds), preview))
         } finally { decoded.forEach { it.fill(0) } }
     }
     private fun decode(secret: String) = Base32.decode(SetupKey.canonical(secret))
