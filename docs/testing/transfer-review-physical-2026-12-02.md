@@ -116,3 +116,14 @@ accessibility or OEM ambient matrix is certified here. The screen-off test does
 not replace an AOD on/off matrix. No PIN, AOD or keyboard setting was changed.
 No radio/TLS/JNI/reconnect/process-death/paired Desktop or complete T0–T12 result
 is claimed. #13 and its remaining physical/platform gates remain open.
+
+## Kilo follow-up
+
+The 803393d review raised two warnings about passing a possibly absent shell
+descriptor directly to AutoCloseInputStream, one in each test helper. Both are
+accepted: checkNotNull now reports a fixed, secret-free test failure before
+opening the stream. The successful wake/key-event path and all production code
+are unchanged. Both standard APK tasks passed after this correction;
+exact-head CI and re-review remain required before merge. The physical 9/9 result
+above precedes these two failure-path guards; no new physical execution is
+claimed for the follow-up, and the test packages have already been removed.

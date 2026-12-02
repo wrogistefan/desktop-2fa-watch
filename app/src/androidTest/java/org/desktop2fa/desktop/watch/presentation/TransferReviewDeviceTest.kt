@@ -26,9 +26,10 @@ import java.util.concurrent.atomic.AtomicInteger
 class TransferReviewDeviceTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     @Before fun wakeSyntheticHost() {
-        ParcelFileDescriptor.AutoCloseInputStream(
+        val descriptor = checkNotNull(
             InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input keyevent 224")
-        ).use { it.readBytes() }
+        ) { "Could not start synthetic host wake command" }
+        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
         compose.runOnUiThread { compose.activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
     private fun candidate(onlySkipped: Boolean = false): TransferAdditionCandidate {

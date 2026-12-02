@@ -43,9 +43,10 @@ class TransferReviewRouteDeviceTest {
 
     private fun keyEvent(code: Int) {
         require(code in setOf(4, 223, 224))
-        ParcelFileDescriptor.AutoCloseInputStream(
+        val descriptor = checkNotNull(
             InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input keyevent $code")
-        ).use { it.readBytes() }
+        ) { "Could not start synthetic host key event" }
+        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
         if (code == 224) {
             val power = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(PowerManager::class.java)
             val deadline = SystemClock.elapsedRealtime() + 5_000
