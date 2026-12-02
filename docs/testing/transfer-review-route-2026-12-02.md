@@ -2,6 +2,10 @@
 
 Baseline: main d261d1f, after the internal review component (#104).
 
+Follow-up physical execution and test-host corrections are recorded separately
+in [physical review checks (#107)](transfer-review-physical-2026-12-02.md).
+The NOT RUN statements below describe the original #105 verification checkpoint.
+
 ## Change and threat analysis
 
 MainActivity selects only the bound owner's live REVIEW candidate in the explicit
