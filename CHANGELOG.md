@@ -7,10 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Transfer review routing
+
+- Route the exact live protocol review in the experimental Watch UI. Guard
+  Approve, Cancel/Back and Lock against stale session/candidate callbacks;
+  clear review on phase change or Lock. Receive entry remains pending.
+
 ### Internal transfer review component
 
 - Add complete secret-free incoming account metadata and a scrollable review screen
-  with explicit approval, cancellation and Lock callbacks. App routing remains pending.
+  with explicit approval, cancellation and Lock callbacks.
 
 ### Kilo review reconciliation
 

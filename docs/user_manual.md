@@ -245,3 +245,11 @@ The transfer account-preview screen is currently an internal development compone
 not an available receive flow. It shows incoming names, TOTP parameters and add/skip
 decisions without keys or codes. Existing accounts keep their names. Full receiver
 and device acceptance remain pending.
+
+## Experimental transfer review routing
+
+The experimental build can display the current authenticated transfer review.
+Approve transfer confirms that exact batch; Cancel transfer (or Back) discards
+the review, and Lock Vault locks immediately. A disconnected or expired review
+cannot be reused. This integration does not yet add a user-facing receive entry;
+ordinary builds remain offline. Final Watch/Desktop acceptance is still pending.

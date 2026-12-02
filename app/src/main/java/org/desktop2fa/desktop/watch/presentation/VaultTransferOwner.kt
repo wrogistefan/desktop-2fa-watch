@@ -87,6 +87,13 @@ internal class VaultTransferOwner private constructor(
     fun invalid(code: TransferError) { if (guard()) execute(protocol.invalid(code)) }
     /** The Activity must count this local tap as user input before calling. */
     fun approve(candidate: TransferAdditionCandidate) { if (guard()) execute(protocol.approve(candidate)) }
+    /** Stale Back/Cancel and Lock callbacks must not act on a successor review. */
+    fun cancelReview(candidate: TransferAdditionCandidate) {
+        if (guard() && review === candidate) execute(protocol.cancel())
+    }
+    fun lockReview(candidate: TransferAdditionCandidate) {
+        if (guard() && review === candidate) session.lock()
+    }
     fun cancel() { if (guard()) execute(protocol.cancel()) }
     fun tick() { if (guard()) execute(protocol.tick()) }
     fun disconnected() {
@@ -94,6 +101,7 @@ internal class VaultTransferOwner private constructor(
         if (!ended) execute(protocol.disconnected()) else mutableTransportState.value = snapshot()
     }
     fun close() {
+        session.clearTransferUiOwner(this)
         reservation.invalidate()
         abortChannel = true
         if (!ended) execute(protocol.locked()) else mutableTransportState.value = snapshot()
@@ -232,6 +240,7 @@ internal class VaultTransferOwner private constructor(
             if (!canBind()) return null
             val bound = VaultTransferOwner(session, token, uiToken, protocol, scope, checkDeadline, this)
             owner = bound // Transfer observation before canceling the pre-SID observer.
+            session.bindTransferUiOwner(bound)
             observer?.cancel()
             // Cancellation can race with the previous check: invalidate now, then acknowledge physical close later.
             if (scope.coroutineContext[Job]?.isActive == false) { bound.close(); return null }

@@ -171,6 +171,13 @@ internal class VaultSession(
         private set
     var transferReview by mutableStateOf<TransferAdditionCandidate?>(null)
         private set
+    /** UI-dispatcher-only route source; never saved in Android restored state. */
+    var transferUiOwner by mutableStateOf<VaultTransferOwner?>(null)
+        private set
+    internal fun bindTransferUiOwner(owner: VaultTransferOwner) { transferUiOwner = owner }
+    internal fun clearTransferUiOwner(owner: VaultTransferOwner) {
+        if (transferUiOwner === owner) transferUiOwner = null
+    }
     var transferResult by mutableStateOf<TransferCommitResult?>(null)
         private set
     var transferError by mutableStateOf<TransferError?>(null)
@@ -201,6 +208,7 @@ internal class VaultSession(
     fun acceptsUiToken(token: Any): Boolean = owns(token)
 
     private fun clearTransferState(reason: TransferError = TransferError.VAULT_LOCKED) {
+        transferUiOwner = null
         transferEpoch.closedCode = reason
         transferStatus = null
         transferMigrationReview = null
