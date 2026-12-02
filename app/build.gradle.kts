@@ -38,7 +38,7 @@ android {
         versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "TRANSFER_NATIVE_ENABLED", transferNativeEnabled.toString())
-        buildConfigField("boolean", "TRANSFER_RECEIVER_ENABLED", transferReceiverEnabled.toString())
+        buildConfigField("boolean", "TRANSFER_RECEIVER_ENABLED", "false")
         if (transferNativeEnabled) {
             ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64") }
             externalNativeBuild.cmake {
@@ -56,11 +56,14 @@ android {
         sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/transfer-native-notices").get().asFile)
         sourceSets["main"].kotlin.srcDir(rootProject.file("native/transfer/kotlin"))
         sourceSets["main"].kotlin.srcDir(file("src/transferNative/kotlin"))
+    } else {
+        sourceSets["main"].kotlin.srcDir(file("src/transferDisabled/kotlin"))
     }
     buildTypes {
         if (transferReceiverEnabled) {
             create("receiverDebug") {
                 initWith(getByName("debug"))
+                buildConfigField("boolean", "TRANSFER_RECEIVER_ENABLED", "true")
                 signingConfig = signingConfigs.getByName("debug")
                 versionNameSuffix = "-receiver-synthetic"
                 matchingFallbacks += "debug"

@@ -7,7 +7,10 @@ are updated together. The JNI/C ABI, Desktop wire profile, vault formats and
 stored data are unchanged; no Desktop update or data migration is required.
 
 The owner-provided [transfer v0.3 profile](transfer/desktop-2fa-transfer-v0.3.md) is separate from vault-file compatibility and replaces the proposed E1/E2 wire/collision direction for future implementation. Its durable receipts require the [accepted Watch v2 storage design](transfer/vault-v2-proposal.md). Existing v1 files and their wire/storage rules remain unchanged. Watch can now
-read/write v2 snapshots, but no automatic migration or transfer receiver is added.
+read/write v2 snapshots without automatic migration. The experimental
+[manual receiver](transfer/manual-receive-v1.md) does not change file/wire formats
+or require a Desktop update; ordinary builds remain offline and paired acceptance
+is still pending.
 See [v2 test evidence](testing/vault-v2-regressions.md).
 
 The current reference is Desktop-2FA **v0.10.0**, commit
@@ -27,7 +30,7 @@ The D2 #29 runner executes both implementations against that corpus; see
 | Encryption | AES-256-GCM without AAD on both sides |
 | JSON | Same `version`, `entries`, and TOTP field names, including `account_name` |
 | TOTP | Both implement SHA1/SHA256/SHA512 and parameterized digits/periods |
-| Watch transfer UI | Not implemented |
+| Watch transfer UI | Experimental manual receiverDebug route; final paired/platform acceptance pending |
 | Automated Python ↔ Kotlin round trip | Pinned synthetic runner; see execution evidence below |
 
 For valid v1 data, the implementations are expected to read each other's

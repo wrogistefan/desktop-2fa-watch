@@ -1,5 +1,10 @@
 # UI Test Reports
 
+The [experimental manual receive checks](manual-receive-2026-12-02.md) cover
+local permission/attempt ownership, actual MainActivity routing with synthetic
+ports, cancellation and offline build separation. They do not establish real
+permission-dialog, LAN/JNI, physical or paired Desktop acceptance.
+
 The [manual-address component checks](transfer-manual-address-2026-12-02.md)
 record JVM validation and five passing read-only Wear emulator UI cases. They
 do not establish receiver routing, permissions or physical/paired acceptance.

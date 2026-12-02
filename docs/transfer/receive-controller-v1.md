@@ -3,8 +3,8 @@
 `VaultReceiveController.open` is an internal UI-dispatcher entry for an explicit
 local receive action, after permission and any separate v2 activation consent.
 It acquires the existing root reservation before requesting Wi-Fi or opening a
-socket. A writable, manually unlocked v2 main session is required. No Activity,
-manifest entry or ordinary app button invokes it yet.
+socket. A writable, manually unlocked v2 main session is required. The experimental
+[manual route](manual-receive-v1.md) now invokes it; ordinary builds remain offline.
 
 Call `open`, `hideCode` and `stop` on UI. The parent scope supplies the lifetime;
 the controller and reservation observer use the explicit UI dispatcher even

@@ -352,6 +352,16 @@ See [caller contract](transfer/review-ui-v1.md).
 
 The [manual-address caller contract](transfer/manual-address-ui-v1.md) specifies
 the required local action wrapper, fresh screen/session ownership, explicit
-Connect tap and future permission/Wi-Fi/reservation checks. The component has no
-MainActivity route and starts no network work. Its in-memory draft reuses the
+Connect tap and permission/Wi-Fi/reservation checks. The component's experimental
+MainActivity integration is described below. Its in-memory draft reuses the
 existing numeric IPv4 endpoint parser and never resolves a hostname.
+
+## Experimental manual receive integration (#111)
+
+See [route/permission/cleanup ownership](transfer/manual-receive-v1.md).
+Build-time provider source sets keep ordinary builds JNI-free; the worker creates
+the optional adapter after the existing root/startup guards. Permission callbacks
+never capture a start continuation. Keep view tickets distinct from the session
+generation, retain attempt budgets, and wait for worker completion before explicit
+retry. Receiver UI and provider paths now trigger optional packaging CI; that job
+also checks that debug remains disabled while receiverDebug is enabled.

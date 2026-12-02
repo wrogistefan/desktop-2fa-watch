@@ -1,7 +1,8 @@
 # Manual Desktop address form (#109)
 
-This internal component prepares the manual-address alternative in the accepted
-v0.3 profile. It is not a MainActivity route or a receiver entry point.
+This component supplies the manual-address alternative in the accepted v0.3
+profile. The [receiverDebug route](manual-receive-v1.md) now connects it to the
+guarded controller; ordinary builds expose no receive entry.
 
 One field is shown per step: the exact numeric IPv4 address shown on Desktop,
 then the explicit TCP port assigned to its transfer server. There is no assumed
@@ -45,7 +46,7 @@ The busy flag is presentation state, not an ownership or authorization boundary.
   retained failed resources remain under their existing process owner. Connecting
   never substitutes for the separate Watch account review/approval.
 
-No MainActivity routing, manifest/API permission change, wire/crypto/vault format
-change or Desktop update is introduced here. No migration is required. Ordinary
+The component itself performs no networking. Its integration adds no ordinary
+manifest permission, wire/crypto/vault format change or Desktop update. No migration is required. Ordinary
 builds remain offline. Wi-Fi/NSD/permission and full paired T0–T12 acceptance are
 still required before receiver readiness.
