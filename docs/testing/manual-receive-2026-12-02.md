@@ -33,10 +33,13 @@ JVM String copies; guaranteed erasure is not claimed.
 ## Local checks
 
 The repository Wrapper uses `--gradle-user-home C:/Users/lukas/.gradle` on this
-Windows machine. Final results are recorded below after the run completes.
+Windows machine.
 
 - `:app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace`:
-  final run pending.
+  passed in 9 min 15 s: **627 cases, zero failures/errors, two expected skips**
+  (Windows symlink and opt-in pinned Python bridge). Both APKs built. The subsequent
+  layout-only change moves notices inside the form's scroll container; final
+  source compilation and isolated APK builds also pass.
 - Focused classes: ManualReceiveSessionTest covers permission without reservation,
   stale/repeated actions, Lock, busy root lease until physical completion,
   three-attempt budget, hidden display, expiry, locked/v1/disposed state, cleanup,
@@ -45,8 +48,11 @@ Windows machine. Final results are recorded below after the run completes.
   sends synthetic PING/PONG while advancing time; a single three-minute jump also
   expired the unrelated inbound-idle budget and produced a failed assertion.
 - Native-enabled debug, receiverDebug and receiver AndroidTest Kotlin compilation:
-  final run pending. This is compilation, not a local all-ABI native APK build.
-- Default offline/no-native APK verifier: final run pending.
+  passed for `:app:compileDebugKotlin :app:compileReceiverDebugKotlin
+  :app:compileReceiverDebugAndroidTestKotlin` with both options enabled and the
+  clean pinned BoringSSL checkout. Generated flags confirm ordinary debug false
+  and receiverDebug true. This is compilation, not a local all-ABI native APK build.
+- Default offline/no-native APK verifier passed. Workflow YAML parsed successfully.
 
 ## Wear emulator checks
 
@@ -67,7 +73,12 @@ synthetic permission and attempt ports, plus the real process reservation:
 
 An initial run passed 2/3: the test did not scroll the lazy main list to materialize
 the Receive entry. After correcting that harness, runs passed 3/3 (186.126 s and
-82.472 s). A final run after explicit UI/cancellation regressions is pending.
+82.472 s). The run after explicit UI/cancellation regressions passed 3/3 in
+165.075 s. The final run after moving notices into the scroll container passed
+3/3 in 126.014 s. Its first installation attempt failed while the fresh emulator
+was still booting; retry after boot/package-service readiness installed both own
+packages successfully. This was an environment/setup failure, not a passing test.
+Both own packages were uninstalled and the own emulator stopped after execution.
 These are controlled integration UI tests, not real LAN/native transfers.
 
 ## Remaining acceptance
@@ -78,3 +89,9 @@ physical Watch/ambient acceptance or final T0–T12. CI must check ordinary/nati
 receiver packaging and all three native ABIs for the actual PR head; Kilo summary
 and inline threads must also be clear before merge. Real-secret reception/release
 remains gated by those final paired/platform/security checks.
+
+At 17:02 UTC GitHub's [official status](https://www.githubstatus.com/api/v2/summary.json)
+reported an ongoing Actions/Webhooks incident, including workflow runs delayed or
+failing to start. PR #112 showed no CI runs or Kilo review when checked, including
+after explicit dispatch of the existing Android/native workflows. No green-CI or
+clean-Kilo claim is made; merging remains blocked on those actual-head results.
