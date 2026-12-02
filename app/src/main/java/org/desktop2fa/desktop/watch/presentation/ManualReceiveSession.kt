@@ -57,7 +57,8 @@ internal class ManualReceiveSession(
         session.activeVault?.data?.version == 2
     fun isCurrent(expected: Any? = viewToken): Boolean = expected != null && expected === viewToken &&
         shown && !disposed && scopeActive() && screenToken?.let(session::acceptsUiToken) == true && writable()
-    val remainingAttempts: Int get() = 3 - (pairing?.usedAttempts ?: 3)
+    val remainingAttempts: Int get() = TransferPairingScreen.MAX_ATTEMPTS -
+        (pairing?.usedAttempts ?: TransferPairingScreen.MAX_ATTEMPTS)
 
     /** Caller first counts this explicit local action through MainActivity.userAction. */
     fun open(): Boolean {
@@ -76,7 +77,7 @@ internal class ManualReceiveSession(
             cleanup.status.value != TransferCleanupOwner.Status.IDLE) return Start.UNAVAILABLE
         if (!hasPermission()) return Start.PERMISSION_REQUIRED
         val budget = pairing ?: return Start.UNAVAILABLE
-        if (budget.usedAttempts >= 3) return Start.UNAVAILABLE
+        if (budget.usedAttempts >= TransferPairingScreen.MAX_ATTEMPTS) return Start.UNAVAILABLE
         val started = createAttempt(endpoint, budget)
         if (started == null) {
             notice = "Receive unavailable. Finish any previous transfer or cleanup before trying again."

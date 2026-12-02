@@ -94,4 +94,30 @@ At 17:02 UTC GitHub's [official status](https://www.githubstatus.com/api/v2/summ
 reported an ongoing Actions/Webhooks incident, including workflow runs delayed or
 failing to start. PR #112 showed no CI runs or Kilo review when checked, including
 after explicit dispatch of the existing Android/native workflows. No green-CI or
-clean-Kilo claim is made; merging remains blocked on those actual-head results.
+clean-Kilo claim is made for that observation; merging remained blocked on those
+actual-head results.
+
+## Kilo follow-up after delayed GitHub processing
+
+Android CI run 46932991424 and all-ABI native packaging run 46932993466 eventually
+passed for de4f717. Kilo then reported three findings; a green Kilo check alone
+was not treated as approval:
+
+- Provider initialization now has a UI focus check before the worker begins,
+  retaining the post-worker check for focus lost during initialization. A new
+  regression requires zero provider/native calls and zero attempts when focus
+  has already been lost. The existing during-initialization regression remains.
+- The pairing owner exposes one MAX_ATTEMPTS constant, shared by its guards and
+  the manual coordinator. The limit remains three; no protocol change.
+- Automatic connection after permission grant is deliberately not adopted:
+  issue #111 requires permission results to retain no endpoint/start continuation
+  and requires a fresh explicit Connect action. The code at the request site now
+  explains that OS permission is not local receive consent. Existing JVM and
+  MainActivity UI tests verify this security boundary; it is not a new product
+  decision or a permission-result callback that can revive a locked session.
+
+Focused Wrapper regression passed 34/34 (ManualReceiveSessionTest 12,
+VaultReceiveControllerTest 15, TransferPairingScreenTest 7), with no failures,
+errors or skips; `:app:assembleDebug` also passed. Actual-head CI/re-review
+results follow when available. The final UI behavior is unchanged by this
+follow-up; no new device execution is claimed.

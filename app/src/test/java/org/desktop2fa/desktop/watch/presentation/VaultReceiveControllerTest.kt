@@ -180,6 +180,13 @@ class VaultReceiveControllerTest {
         assertEquals(0, f.api.creates.get()); assertEquals(0, f.factoryCalls.get())
         assertEquals(1, f.registrationCloses.get())
     }
+    @Test fun focusLostBeforeProviderInitializationCannotLoadNativeOrIssueCode() = Fixture().use { f ->
+        f.allowCode = false
+        f.launch(); f.challenge(); f.join()
+        f.ui { assertNull(f.controller!!.pairingCode); assertEquals(0, f.pairing.usedAttempts) }
+        assertEquals(0, f.factoryCalls.get()); assertEquals(0, f.api.creates.get())
+        assertEquals(1, f.registrationCloses.get())
+    }
     @Test fun focusLostDuringProviderInitializationCannotIssueOrPublishACode() = Fixture().use { f ->
         f.afterProvider = { f.allowCode = false }
         f.launch(); f.challenge(); f.join()

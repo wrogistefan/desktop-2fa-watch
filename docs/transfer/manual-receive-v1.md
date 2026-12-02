@@ -38,7 +38,8 @@ manual unlock/new local entry rather than restoring it.
 
 The progress screen shows the pairing display only while the current session is
 interactive/focused/resumed and the controller is pairing or entering its channel.
-The controller rechecks display authority after lazy provider initialization,
+The controller checks display authority before lazy provider initialization and
+rechecks it after that worker returns,
 immediately before issuing a code; losing focus during that worker step cannot
 publish a new display or consume a PAKE attempt.
 Focus loss/Pause destroys the controller's display copy; it is not redisplayed on

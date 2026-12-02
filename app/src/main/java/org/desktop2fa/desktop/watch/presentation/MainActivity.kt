@@ -345,6 +345,8 @@ open class MainActivity : ComponentActivity() {
                     if (receive.attempt == null) {
                         TransferManualAddressScreen(act,
                                 onConnect = { endpoint ->
+                                    // #111 security boundary: permission grants OS access, not receive consent.
+                                    // Never retain this endpoint or auto-retry from the permission callback.
                                     if (receive.connect(ticket, endpoint) == ManualReceiveSession.Start.PERMISSION_REQUIRED)
                                         requestTransferLanPermission()
                                 }, onCancel = close, onLock = lockReceive,

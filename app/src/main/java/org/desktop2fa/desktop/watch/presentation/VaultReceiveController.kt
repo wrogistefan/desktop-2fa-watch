@@ -94,11 +94,13 @@ internal class VaultReceiveController private constructor(
                     try { TransferPreflight.challenge(challenge, expectedSid, wid) } finally { challenge.fill(0) }
                 }
                 guard()
+                if (!canDisplayCode()) throw CancellationException("Pairing display unavailable")
                 owner = reservation.bind(sid, began + 900_000, now) ?: error("Receive session unavailable")
                 val api = withContext(NonCancellable + worker) {
                     resources.checkRunning(); nativeApiProvider()
                 }
                 guard()
+                // Focus may have changed while the provider was initializing on the worker.
                 if (!canDisplayCode()) throw CancellationException("Pairing display unavailable")
                 val code = pairing.issue().also { issuedCode = it }
                 pairingCode = code.display()
