@@ -72,3 +72,22 @@ permission/discovery/Wi-Fi/controller composition and full paired T0–T12 accep
 remain **NOT RUN / pending**. Earlier physical review results cover a different
 component and are not evidence for this new form. Hosted exact-head CI and actual
 Kilo summaries/inline findings must be inspected before merge.
+
+## Keyboard-hint follow-up
+
+After the initial 5/5 run, the IPv4 field's keyboard hint was changed from Decimal
+to Uri with autocorrection disabled, to allow literal periods rather than request
+a locale-specific decimal keyboard. Numeric IPv4 validation remains unchanged;
+URLs/hostnames are still rejected. On the same read-only/emulator isolation setup,
+the complete five-case UI class passed again: **5/5, 43.319 seconds**. Both
+session-created packages were removed and this second emulator was closed.
+An initial install attempt before Package Manager was ready failed; installation
+succeeded after sys.boot_completed=1 and service package readiness were confirmed.
+
+The 614-case local JVM result above precedes this hint-only adjustment. Standard
+app/test APK compilation and the ordinary offline/no-native guard were repeated
+after it; exact-head hosted full JVM/Python/APK checks remain the merge gate.
+The first hosted attempt on 3b5b3a5 failed resolving the unchanged Foojay 1.0.0
+plugin before compilation/tests. A retry of that same commit passed without a
+build-configuration or pin change. New-head CI and actual Kilo re-review must
+still pass for the keyboard adjustment.

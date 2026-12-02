@@ -64,7 +64,9 @@ internal fun TransferManualAddressScreen(
                 ),
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(
-                    keyboardType = if (addressStep) KeyboardType.Decimal else KeyboardType.Number,
+                    // IPv4 needs several literal periods, not a locale-specific decimal separator.
+                    keyboardType = if (addressStep) KeyboardType.Uri else KeyboardType.Number,
+                    autoCorrectEnabled = false,
                     imeAction = if (addressStep) ImeAction.Next else ImeAction.Done,
                 ),
                 keyboardActions = KeyboardActions(

@@ -7,7 +7,9 @@ One field is shown per step: the exact numeric IPv4 address shown on Desktop,
 then the explicit TCP port assigned to its transfer server. There is no assumed
 default port. Next/IME Next validates the address and changes fields; IME Done
 only hides the keyboard. Only a separate Connect tap can emit a validated
-TransferSocketEndpoint callback. It performs no DNS lookup, discovery, network
+TransferSocketEndpoint callback. The address uses a URI keyboard hint (for
+literal periods) without autocorrection; this does not accept a URL or hostname.
+The component performs no DNS lookup, discovery, network
 request, socket operation, native initialization, migration or account approval.
 
 Validation reuses TransferSocketEndpoint.parse. IPv6, hostnames, URLs, whitespace,
