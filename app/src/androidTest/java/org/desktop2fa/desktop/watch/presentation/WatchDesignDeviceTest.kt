@@ -75,8 +75,11 @@ class WatchDesignDeviceTest {
             compose.onNodeWithText(code, useUnmergedTree = true)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             assertTrue("All digits fit without text overflow", layouts.isNotEmpty() && layouts.none { it.hasVisualOverflow })
-            if (fontScale == 1f && length == 6)
-                export("design-viewport", "native-synthetic-account-${if (isRound) "round" else "square"}.png")
+            if (fontScale == 1f && length == 6) {
+                val card = compose.onNodeWithText("Synthetic example")
+                card.performScrollTo().assertIsDisplayed()
+                exportNode(card, "native-synthetic-account-${if (isRound) "round" else "square"}.png")
+            }
             compose.onNodeWithText("Lock Vault").performScrollTo().assertIsDisplayed().performClick()
         }
         assertEquals(16, clicked)
@@ -103,11 +106,15 @@ class WatchDesignDeviceTest {
     }
 
     private fun export(tag: String, name: String) {
+        exportNode(compose.onNodeWithTag(tag), name)
+    }
+
+    private fun exportNode(node: SemanticsNodeInteraction, name: String) {
         // Export only explicitly synthetic renders, never the main Activity window.
         val output = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
             "visual-review").apply { mkdirs() }
         File(output, name).outputStream().use {
-            compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+            node.captureToImage().asAndroidBitmap()
                 .compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }

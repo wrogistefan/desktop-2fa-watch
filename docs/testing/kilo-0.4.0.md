@@ -105,3 +105,21 @@ API checking, not an invented device PASS.
 Disposition: reject the incorrect API-level premise using the platform source;
 no functional change to the already approved code. Owner accepted the previous
 dispositions and conditional merge after final checks on 2026-12-31.
+
+The next Kilo review of `166cf3c` confirmed **No Issues Found**, explicitly
+re-verifying the API-30 introduction and resolving the previous API-31 premise.
+
+## Native Autofill regression follow-up
+
+The first combined eight-test run passed the IME flag checks, but its keyboard
+test then found Compose changed the inner view's Autofill importance to YES.
+The app's MainActivity already excludes its window root; apply that same root
+policy while the standalone wizard is mounted, preserving/restoring its prior
+value on disposal. The corrected device test asserts the ancestor exclusion,
+not an inner property owned by Compose. The subsequent input/layout suite passed
+4/4. The earlier failed run remains recorded, not relabeled PASS.
+
+The literal password-variation constants trigger Wear's remote sign-in password
+heuristic. A narrowly scoped `WearPasswordInput` suppression documents that these
+are account labels and Base32 setup keys, not a remote login password. No global
+lint suppression/baseline is introduced; unrelated existing lint failures remain.

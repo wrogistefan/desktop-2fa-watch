@@ -54,6 +54,23 @@ not expose those settings.
 
 ## 📸 Screenshots
 
+### 0.4.0 native component renders
+
+These are native Compose test renders from the physical SM-L705F, using fixed
+demonstration text. The account images show the shared card component under the
+round/square layout configurations, not complete watch screens. The displayed
+numerals are fixed placeholders, not generated TOTP. The progress image is a
+synthetic operation illustration, not evidence of a transfer/save result.
+
+| Account card, round layout | Account card, square layout | Operation fixture |
+|:-------------------------:|:--------------------------:|:-----------------:|
+| <img src="assets/screenshots/0.4.0/native-synthetic-account-round.png" width="220" alt="Native synthetic card in the round layout"> | <img src="assets/screenshots/0.4.0/native-synthetic-account-square.png" width="220" alt="Native synthetic card in the square layout"> | <img src="assets/screenshots/0.4.0/native-synthetic-progress.png" width="220" alt="Native synthetic operation progress fixture"> |
+
+See the [release verification report](docs/testing/release-0.4.0.md). A physical
+square watch was not tested; shape and density configurations were controlled
+inside the native fixture. The [approved design board](docs/design/watch-v1/README.md)
+remains available separately and is labeled as a prototype.
+
 ### Historical UI — Wear OS emulator
 
 Captured from the Large Round Wear OS emulator (454 × 454), using synthetic

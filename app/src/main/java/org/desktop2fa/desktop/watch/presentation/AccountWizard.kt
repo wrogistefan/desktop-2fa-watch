@@ -227,11 +227,13 @@ private fun SingleFieldStep(
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun WatchTextInput(heading: String, maskedSecret: Boolean, content: @Composable () -> Unit) {
-    val view = LocalView.current
-    DisposableEffect(view) {
-        val previous = view.importantForAutofill
-        view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
-        onDispose { view.importantForAutofill = previous }
+    // Compose manages its own view's autofill importance. Exclude the window root
+    // so child reconfiguration cannot re-enable Autofill for this wizard.
+    val autofillRoot = LocalView.current.rootView
+    DisposableEffect(autofillRoot) {
+        val previous = autofillRoot.importantForAutofill
+        autofillRoot.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        onDispose { autofillRoot.importantForAutofill = previous }
     }
     val interceptor = remember(heading, maskedSecret) {
         PlatformTextInputInterceptor { request, next ->
@@ -246,6 +248,9 @@ private fun WatchTextInput(heading: String, maskedSecret: Boolean, content: @Com
 }
 
 /** Literal-entry mode for every step, including visible setup keys. No input text is inspected. */
+// These fields contain account labels/Base32 keys, not a remote sign-in password.
+// Password variations only select literal IME behavior; Wear's sign-in heuristic does not apply.
+@android.annotation.SuppressLint("WearPasswordInput")
 internal fun configureManualAccountEditor(attributes: EditorInfo, heading: String, maskedSecret: Boolean) {
     attributes.hintText = heading
     attributes.fieldName = heading

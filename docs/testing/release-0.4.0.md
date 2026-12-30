@@ -1,6 +1,6 @@
 # 0.4.0 pre-release preparation — 2026-12-30
 
-Status: final verification in progress. This report must not be read as real-secret
+Status: local verification complete; final-head CI/review is the merge gate. This report must not be read as real-secret
 acceptance. The owner approved the visual proposal, synthetic-only GitHub
 pre-release, and the three Kilo dispositions for PR #112. PR #112 was squash
 merged as `0fa6f6909df6b1cc27b7b9ad9dbc7b8810544d6c`.
@@ -73,8 +73,62 @@ CMake 3.22.1. Native build points to the pinned BoringSSL checkout
   Kilo reported 2 warnings / 1 suggestion; see the
   [individual dispositions](kilo-0.4.0.md). Final-head review/CI remains pending.
 
-Final post-review UI/device results and artifact hashes are recorded below once
-complete. Prior intermediate hashes are not release artifact identities.
+## Final local evidence — 2026-12-31
+
+- Full JVM and ordinary APK command: `./gradlew.bat --gradle-user-home
+  C:/Users/lukas/.gradle --max-workers=2 :app:testDebugUnitTest :app:assembleDebug
+  --stacktrace`: PASS in 4m11s, **638 tests / 0 failures / 2 expected skips**.
+- Receiver build command: `./gradlew.bat --gradle-user-home C:/Users/lukas/.gradle
+  --max-workers=2 :app:assembleReceiverDebug :app:assembleReceiverDebugAndroidTest
+  -Pd2faTransferReceiver=true -Pd2faTransferNative=true
+  -Pd2faBoringSSLSource=C:/Users/lukas/AndroidStudioProjects/desktop-2fa-watch/.worktrees/transfer-v03/build/transfer-poc/boringssl
+  --stacktrace`: PASS. Final build log: `build/release-review/release-candidate-build.log`.
+- Final combined Android run: **8/8 PASS**, 203.108 seconds, SM-L705F/API 37.
+  Classes: `ManualAccountKeyboardDeviceTest` (2), `WatchDesignDeviceTest` (2),
+  `ReceiverExperienceDeviceTest` (4). Raw report copied from
+  `/data/local/tmp/d2fa-040-release-candidate.txt` to the ignored review directory.
+  No real vault reads, generated TOTP, pairing, sockets or native transfer were
+  involved. Experience tests use isolated empty encrypted fixtures and assert
+  unchanged encrypted file bytes after completion.
+- Keyboard tests inspect actual input-connection flags for all three steps and
+  window-root Autofill exclusion; the visible-key mode has direct flag coverage.
+  The first combined run was 7/8: Compose re-enabled Autofill on its inner view.
+  Root exclusion fixed this; the next input/layout run was 4/4, followed by the
+  final combined 8/8 above. An earlier activation regression needed a test-clock
+  `waitForIdle()` before polling the Android window flag; it is now included in
+  the successful combined run. Earlier failures are not relabeled PASS.
+- Numeral layout: 16 controlled combinations, density 1/2, round/square,
+  text 100/130%, 6/8 fixed digits. Actual text-layout overflow and one-line bounds
+  are checked. This is not a physical square-watch or full accessibility audit.
+- Real window flag coverage includes 45 seconds of active receive fixture,
+  v2 activation confirmation/decline and idle expiry. Lock/departure and secure
+  device-lock conditions retain the documented limits. Power/lock/time ports are
+  simulated where described by the test; no additional real paired transfer is
+  claimed for this visual build.
+- Both final packaging verifier invocations PASS. APK signatures verified with
+  SDK 36.0.0 `apksigner`; the installed candidate's SHA256 was checked when ADB
+  lost its install result, avoiding a blind reinstall. Final updates report Success.
+- Final `:app:assembleDebug :app:lintDebug --stacktrace`: APK builds; lint still
+  FAILS on the same **56 errors / 22 warnings / 2 hints** described above.
+  A scoped `WearPasswordInput` suppression applies only to the literal-entry
+  helper's labels/Base32-key variations, with its sign-in-heuristic rationale.
+  No global suppression, baseline or API-check suppression is added. No NewApi
+  finding is present. Android 11 execution remains unperformed.
+
+## Candidate artifact identities
+
+Paths are relative to the isolated `.worktrees/release-0.4.0` worktree.
+
+| Variant | APK path | SHA256 |
+| --- | --- | --- |
+| receiverDebug, synthetic-only | `app/build/outputs/apk/receiverDebug/app-receiverDebug.apk` | `51789da451ea942fb2b3a10b173c80c1a40d19a61b3032ee4de5b1eefaf10569` |
+| ordinary debug, offline verification only | `app/build/outputs/apk/debug/app-debug.apk` | `109b504a8763cda856cdef7b4c6e8f2ae814eb6667075000d685fe7f8d233c5b` |
+
+Only the receiver is selected for the experimental GitHub pre-release asset.
+The exact final merge/tag commit and final CI/review run links are recorded in
+the release's `BUILD-INFO.json`, alongside checksums; source is identified by the
+`v0.4.0` tag. The publication step must verify that the tagged source produces
+the same receiver hash above. Earlier intermediate hashes are not release identities.
 
 Local raw build logs and reports are under ignored `build/release-review/` and
 `app/build/`; they contain fixed operation/test diagnostics, not pairing codes,
@@ -96,3 +150,7 @@ existing 50 entries after manually unlocking; instrumentation never reads them.
 
 Only a synthetic test pre-release is authorized. The website update follows
 completion of Watch; Cloudflare production deployment remains manual by the owner.
+Termination-error follow-up is tracked in
+[#114](https://github.com/wrogistefan/desktop-2fa-watch/issues/114). #111 closed
+with route integration; neither that closure nor this report closes the remaining
+paired/security/platform gates or authorizes real-secret use.

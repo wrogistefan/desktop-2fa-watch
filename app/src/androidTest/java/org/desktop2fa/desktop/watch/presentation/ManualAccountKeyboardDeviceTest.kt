@@ -65,7 +65,7 @@ class ManualAccountKeyboardDeviceTest {
                 flags.options and EditorInfo.IME_MASK_ACTION)
             compose.runOnUiThread {
                 assertEquals(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS,
-                    requireNotNull(inputView.get()).importantForAutofill)
+                    requireNotNull(inputView.get()).rootView.importantForAutofill)
             }
         }
     }
