@@ -2,9 +2,9 @@ name: Optional Watch native core
 on:
   push:
     branches: ["main"]
-    paths: ["native/**", "app/build.gradle.kts", "app/transfer-native-rules.pro", "app/src/main/AndroidManifest.xml", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferTlsPump.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketReactor.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketLifetime.kt", "app/src/androidTest/java/org/desktop2fa/desktop/watch/transfer/**", "app/src/transferNative/**", "app/src/receiverDebug/**", "app/src/androidTestReceiverDebug/**", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferCleanupOwner.kt", ".github/workflows/transfer-watch-app.yml"]
+    paths: ["native/**", "app/build.gradle.kts", "app/transfer-native-rules.pro", "app/src/main/AndroidManifest.xml", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferTlsPump.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketReactor.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketLifetime.kt", "app/src/androidTest/java/org/desktop2fa/desktop/watch/transfer/**", "app/src/transferNative/**", "app/src/transferDisabled/**", "app/src/main/java/org/desktop2fa/desktop/watch/presentation/MainActivity.kt", "app/src/main/java/org/desktop2fa/desktop/watch/presentation/ManualReceiveSession.kt", "app/src/main/java/org/desktop2fa/desktop/watch/presentation/ManualReceiveScreens.kt", "app/src/main/java/org/desktop2fa/desktop/watch/presentation/VaultReceiveController.kt", "app/src/debug/java/org/desktop2fa/desktop/watch/testing/SyntheticMainActivity.kt", "app/src/androidTest/java/org/desktop2fa/desktop/watch/presentation/ManualReceiveRouteDeviceTest.kt", "app/src/receiverDebug/**", "app/src/androidTestReceiverDebug/**", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferCleanupOwner.kt", ".github/workflows/transfer-watch-app.yml"]
   pull_request:
-    paths: ["native/**", "app/build.gradle.kts", "app/transfer-native-rules.pro", "app/src/main/AndroidManifest.xml", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferTlsPump.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketReactor.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketLifetime.kt", "app/src/androidTest/java/org/desktop2fa/desktop/watch/transfer/**", "app/src/transferNative/**", "app/src/receiverDebug/**", "app/src/androidTestReceiverDebug/**", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferCleanupOwner.kt", ".github/workflows/transfer-watch-app.yml"]
+    paths: ["native/**", "app/build.gradle.kts", "app/transfer-native-rules.pro", "app/src/main/AndroidManifest.xml", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferNativeChannel.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferTlsPump.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketReactor.kt", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferSocketLifetime.kt", "app/src/androidTest/java/org/desktop2fa/desktop/watch/transfer/**", "app/src/transferNative/**", "app/src/transferDisabled/**", "app/src/main/java/org/desktop2fa/desktop/watch/presentation/MainActivity.kt", "app/src/main/java/org/desktop2fa/desktop/watch/presentation/ManualReceiveSession.kt", "app/src/main/java/org/desktop2fa/desktop/watch/presentation/ManualReceiveScreens.kt", "app/src/main/java/org/desktop2fa/desktop/watch/presentation/VaultReceiveController.kt", "app/src/debug/java/org/desktop2fa/desktop/watch/testing/SyntheticMainActivity.kt", "app/src/androidTest/java/org/desktop2fa/desktop/watch/presentation/ManualReceiveRouteDeviceTest.kt", "app/src/receiverDebug/**", "app/src/androidTestReceiverDebug/**", "app/src/main/java/org/desktop2fa/desktop/watch/transfer/TransferCleanupOwner.kt", ".github/workflows/transfer-watch-app.yml"]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -45,8 +45,15 @@ jobs:
           python native/poc/verify_android_poc.py app/build/outputs/apk/debug/app-debug.apk --watch-app --offline
       - name: Explicit synthetic receiver has isolated network permissions
         run: |
-          ./gradlew -Pd2faTransferReceiver=true -Pd2faTransferNative=true -Pd2faBoringSSLSource="$PWD/build/boringssl-source" :app:assembleReceiverDebug :app:assembleReceiverDebugAndroidTest --stacktrace
+          ./gradlew -Pd2faTransferReceiver=true -Pd2faTransferNative=true -Pd2faBoringSSLSource="$PWD/build/boringssl-source" :app:assembleDebug :app:assembleReceiverDebug :app:assembleReceiverDebugAndroidTest --stacktrace
           python native/poc/verify_android_poc.py app/build/outputs/apk/receiverDebug/app-receiverDebug.apk --watch-app --receiver-debug
+          python native/poc/verify_android_poc.py app/build/outputs/apk/debug/app-debug.apk --watch-app --offline
+          python - <<'PY'
+          from pathlib import Path
+          for variant, enabled in (("debug", "false"), ("receiverDebug", "true")):
+              config = Path(f"app/build/generated/source/buildConfig/{variant}/org/desktop2fa/desktop/watch/BuildConfig.java").read_text()
+              assert f"TRANSFER_RECEIVER_ENABLED = {enabled};" in config, variant
+          PY
       - name: Turning option off cannot retain stale native libraries or notices
         run: |
           ./gradlew -Pd2faTransferNative=false :app:assembleDebug --stacktrace

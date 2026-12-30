@@ -15,7 +15,8 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Text
 
 @Composable
-internal fun StorageErrorScreen(message: String?, onRetry: () -> Unit, onRecovery: (() -> Unit)? = null, busy: Boolean = false) {
+internal fun StorageErrorScreen(message: String?, onRetry: () -> Unit, onRecovery: (() -> Unit)? = null,
+    busy: Boolean = false, extraActions: @Composable () -> Unit = {}) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center,
@@ -25,5 +26,6 @@ internal fun StorageErrorScreen(message: String?, onRetry: () -> Unit, onRecover
         if (busy) Text("Finishing previous operation…", color = Color.White)
         Button(onClick = onRetry, enabled = !busy) { Text("Retry storage check") }
         if (onRecovery != null) Button(onClick = onRecovery, enabled = !busy) { Text("Review recovery files") }
+        extraActions()
     }
 }

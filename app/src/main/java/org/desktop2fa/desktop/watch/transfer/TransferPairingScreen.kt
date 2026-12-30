@@ -10,15 +10,16 @@ internal class TransferPairingScreen(
     restoredAttempts: Int = 0,
     private val random: SecureRandom = SecureRandom(),
 ) {
+    companion object { const val MAX_ATTEMPTS = 3 }
     var usedAttempts: Int = restoredAttempts
         private set
     private var active: Code? = null
     private var closed = false
-    init { require(restoredAttempts in 0..3) }
+    init { require(restoredAttempts in 0..MAX_ATTEMPTS) }
 
     /** Invoke only after validated CHALLENGE and local receive/session guards. Does not perform PAKE. */
     fun issue(): Code {
-        if (closed || active != null || usedAttempts >= 3) throw TransferPairingFailure()
+        if (closed || active != null || usedAttempts >= MAX_ATTEMPTS) throw TransferPairingFailure()
         val at = now()
         if (at < 0 || at > Long.MAX_VALUE - 180_000) throw TransferPairingFailure()
         val digits = ByteArray(8)
@@ -50,7 +51,7 @@ internal class TransferPairingScreen(
         /** Count conservatively before entering native PAKE; failure cannot refund or repeat an attempt. */
         fun takeForPake(): ByteArray {
             guard()
-            if (consumed || usedAttempts >= 3) { destroy(); throw TransferPairingFailure() }
+            if (consumed || usedAttempts >= MAX_ATTEMPTS) { destroy(); throw TransferPairingFailure() }
             consumed = true
             usedAttempts++
             return digits.copyOf() // Native start consumes/clears its own copy; display survives until TLS.

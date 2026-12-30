@@ -29,6 +29,7 @@ internal fun TransferManualAddressScreen(
     onCancel: () -> Unit,
     onLock: () -> Unit,
     busy: Boolean = false,
+    notices: @Composable () -> Unit = {},
 ) {
     var state by remember { mutableStateOf(TransferManualAddressState()) }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -46,6 +47,7 @@ internal fun TransferManualAddressScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Connect to Desktop", color = Color.White)
+        notices()
         Text("Use the address and port shown by Desktop on your local network.", color = Color.White)
         if (!addressStep) Text(state.host, color = Color(0xFF3B82F6))
         key(state.step) {

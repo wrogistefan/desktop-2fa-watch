@@ -259,5 +259,13 @@ ordinary builds remain offline. Final Watch/Desktop acceptance is still pending.
 Development now includes an internal two-step form for the IPv4 address and port
 shown on Desktop. Next changes the field; Done closes the keyboard. A separate
 Connect button requests connection, and account approval remains a later step.
-This component is not yet exposed as an available receive flow. Ordinary builds
-remain offline; platform/network integration and paired acceptance are pending.
+In the explicit experimental receiverDebug build, unlock a Watch v2 vault and
+choose Receive from Desktop. Use synthetic test accounts only. Connect may ask
+for local network permission on Android 17; after allowing it, tap Connect again.
+If the dialog locks the session, unlock and reopen the screen. Enter the Watch
+code on Desktop, then review and approve accounts separately on the Watch.
+Stop/Back ends reception; Lock clears the session immediately. A save already
+started cannot be undone by Stop. If confirmation was lost, review accounts.
+Retry transfer cleanup closes retained resources only; new reception stays
+blocked until it finishes. Ordinary builds remain offline. Discovery and full
+device/paired/security acceptance remain pending.
