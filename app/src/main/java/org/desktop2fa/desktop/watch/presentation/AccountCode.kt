@@ -39,7 +39,8 @@ internal fun AccountCode(state: AccountCodeState, period: Int = 30) {
                 // Fit every digit on narrow cards, including large system text. Labels/actions
                 // retain normal font scaling; numerals never wrap, truncate or change value.
                 val preferred = if (state.code.length > 6) 23f else 27f
-                val available = maxWidth.value / (state.code.length.coerceAtLeast(1) * 0.65f * LocalDensity.current.fontScale)
+                val widthInSp = with(LocalDensity.current) { maxWidth.toSp().value }
+                val available = widthInSp / (state.code.length.coerceAtLeast(1) * 0.65f)
                 Text(text = state.code, color = D2faColors.Text, maxLines = 1,
                     fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium,
                     fontSize = minOf(preferred, available).sp)

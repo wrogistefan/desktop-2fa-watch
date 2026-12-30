@@ -362,11 +362,12 @@ open class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        BrandLogo()
-                        Spacer(modifier = Modifier.height(8.dp))
+                        if (currentScreen == Screen.SPLASH) BrandLogo(compact = true)
                         WorkIndicator()
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(text = visibleOperation?.label ?: "Checking vault storage…", color = D2faColors.Accent)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Button(onClick = { act { lock() } }, secondary = true) { Text("Lock Vault") }
                         Text("This can take a while on your watch.", color = D2faColors.Text)
                         if (visibleOperation?.writesStorage == true)
                             Text("Locking or stopping cannot undo a write already started. Review the result before retrying.",
@@ -378,7 +379,6 @@ open class MainActivity : ComponentActivity() {
                                 Text("Stop transfer")
                             }
                         }
-                        Button(onClick = { act { lock() } }, secondary = true) { Text("Lock Vault") }
                         TransferCleanupAction(cleanup, cleanupStatus, act)
                     }
                 } else if (transferUiEnabled() && reviewOwner != null && reviewCandidate != null) {
@@ -627,7 +627,7 @@ open class MainActivity : ComponentActivity() {
                                 ) {
                                     item {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            BrandLogo()
+                                            BrandLogo(compact = true)
                                             WatchHeading("Accounts")
                                             Text("${entries.size} on this watch", color = D2faColors.Muted)
                                             recoverySource?.let { source ->

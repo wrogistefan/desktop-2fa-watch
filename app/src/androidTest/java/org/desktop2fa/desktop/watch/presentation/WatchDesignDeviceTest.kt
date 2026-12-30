@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -36,6 +38,7 @@ class WatchDesignDeviceTest {
         val round = mutableStateOf(true)
         val scale = mutableStateOf(1f)
         val digits = mutableStateOf(6)
+        val pixelDensity = mutableStateOf(1f)
         var clicked = 0
         compose.setContent {
             val configuration = Configuration(LocalConfiguration.current).apply {
@@ -43,13 +46,13 @@ class WatchDesignDeviceTest {
                     if (round.value) Configuration.SCREENLAYOUT_ROUND_YES else Configuration.SCREENLAYOUT_ROUND_NO
             }
             CompositionLocalProvider(LocalConfiguration provides configuration,
-                LocalDensity provides Density(LocalDensity.current.density, scale.value)) {
+                LocalDensity provides Density(pixelDensity.value, scale.value)) {
                 Desktop2faForWearOSTheme {
                     Column(Modifier.requiredSize(220.dp).background(D2faColors.Background)
                         .testTag("design-viewport").verticalScroll(rememberScrollState())
                         .padding(watchContentPadding()), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BrandLogo()
+                        BrandLogo(compact = true)
                         WatchHeading("Accounts")
                         WatchAccountCard("Synthetic example", "demo@example.test",
                             AccountCodeState.Available(if (digits.value == 6) "123456" else "12345678", 22),
@@ -60,19 +63,23 @@ class WatchDesignDeviceTest {
                 }
             }
         }
-        for (isRound in listOf(true, false)) for (fontScale in listOf(1f, 1.3f)) for (length in listOf(6, 8)) {
-            compose.runOnIdle { round.value = isRound; scale.value = fontScale; digits.value = length }
+        for (density in listOf(1f, 2f)) for (isRound in listOf(true, false)) for (fontScale in listOf(1f, 1.3f)) for (length in listOf(6, 8)) {
+            compose.runOnIdle { pixelDensity.value = density; round.value = isRound; scale.value = fontScale; digits.value = length }
             val code = if (length == 6) "123456" else "12345678"
             compose.onNodeWithText(code, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
             val viewport = compose.onNodeWithTag("design-viewport").fetchSemanticsNode().boundsInRoot
             val bounds = compose.onNodeWithText(code, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             assertTrue("Code fits horizontally", bounds.left >= viewport.left && bounds.right <= viewport.right)
             assertTrue("Code stays on one line", bounds.height <= viewport.width / 220f * 40f * fontScale)
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(code, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertTrue("All digits fit without text overflow", layouts.isNotEmpty() && layouts.none { it.hasVisualOverflow })
             if (fontScale == 1f && length == 6)
                 export("design-viewport", "native-synthetic-account-${if (isRound) "round" else "square"}.png")
             compose.onNodeWithText("Lock Vault").performScrollTo().assertIsDisplayed().performClick()
         }
-        assertEquals(8, clicked)
+        assertEquals(16, clicked)
     }
 
     @Test fun nativeSyntheticProgressCanBeReviewedWithoutOpeningAnyVault() {

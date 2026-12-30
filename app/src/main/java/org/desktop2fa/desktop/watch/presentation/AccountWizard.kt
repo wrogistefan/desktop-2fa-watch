@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -38,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import org.desktop2fa.desktop.watch.presentation.theme.D2faColors
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
+import android.view.View
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.InterceptPlatformTextInput
@@ -156,7 +159,7 @@ private fun SingleFieldStep(
             errorRequester.bringIntoView()
         }
     }
-    WatchTextInput(heading) {
+    WatchTextInput(heading, maskedSecret = secret && !revealSecret) {
         Column(
             modifier = Modifier.fillMaxSize().background(D2faColors.Background)
                 .imePadding().verticalScroll(rememberScrollState())
@@ -223,23 +226,35 @@ private fun SingleFieldStep(
 /** Keep the step title available to IMEs that use their own full-screen editor. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun WatchTextInput(heading: String, content: @Composable () -> Unit) {
-    val interceptor = remember(heading) {
+private fun WatchTextInput(heading: String, maskedSecret: Boolean, content: @Composable () -> Unit) {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val previous = view.importantForAutofill
+        view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        onDispose { view.importantForAutofill = previous }
+    }
+    val interceptor = remember(heading, maskedSecret) {
         PlatformTextInputInterceptor { request, next ->
             next.startInputMethod(PlatformTextInputMethodRequest { attributes ->
                 val connection = request.createInputConnection(attributes)
-                attributes.hintText = heading
-                attributes.fieldName = heading
-                attributes.imeOptions = attributes.imeOptions or
-                    EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI or
-                    EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-                attributes.inputType = (attributes.inputType and
-                    (InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or
-                        InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE).inv()) or
-                    InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                configureManualAccountEditor(attributes, heading, maskedSecret)
                 connection
             })
         }
     }
     InterceptPlatformTextInput(interceptor, content)
+}
+
+/** Literal-entry mode for every step, including visible setup keys. No input text is inspected. */
+internal fun configureManualAccountEditor(attributes: EditorInfo, heading: String, maskedSecret: Boolean) {
+    attributes.hintText = heading
+    attributes.fieldName = heading
+    attributes.imeOptions = attributes.imeOptions or
+        EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI or
+        EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+    // Some IMEs ignore NO_SUGGESTIONS for normal/email text. Password variations
+    // also request literal entry; visible-password keeps names/revealed keys readable.
+    attributes.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
+        if (maskedSecret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+    attributes.setInitialSurroundingText("")
 }

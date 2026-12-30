@@ -61,3 +61,30 @@ numeral size by available card width so all 6/8 digits fit a single line even
 on a narrow round screen at 130% system text. Labels/actions retain full system
 font scaling. The raw code string and generator parameters remain unchanged.
 The test uses fixed demonstration values, never a vault secret or generated TOTP.
+
+## Follow-up review of 9a66df6: numeral units
+
+[Inline finding 5103063780](https://github.com/wrogistefan/desktop-2fa-watch/pull/113#discussion_r5103063780)
+states that `BoxWithConstraintsScope.maxWidth` is pixels. In Compose this property
+is `Dp`; raw pixel constraints are a separate property. Dividing its value by
+pixel density again, as suggested, would incorrectly shrink text on dense screens.
+Use the explicit `with(LocalDensity.current) { maxWidth.toSp() }` conversion instead
+of hand-written font-scale arithmetic. This makes units unambiguous and uses
+Compose's conversion. Extend the native test to density 1 and 2, both shapes,
+100/130% text, 6/8 digits, and inspect actual text-layout overflow, not merely
+the node's constrained bounds. No TOTP value or generation parameter changes.
+
+Disposition: reject the incorrect pixel premise; make conversion explicit and
+strengthen the runtime layout regression. Await owner approval before merge.
+
+## Owner follow-up: literal manual-entry keyboard
+
+All three account-wizard fields now explicitly exclude Autofill while mounted,
+restoring the previous view policy on disposal. EditorInfo requests no suggestions,
+no personalized learning and password/visible-password literal-entry variations,
+without retaining correction/completion/capitalization flags. Visible names and
+revealed keys remain readable; hidden keys remain masked. No field value is
+logged or changed by this configuration. Device tests inspect only flags and
+fixed headings, including the actual input-connection path for all three steps.
+Keyboard providers still control their own chrome; no claim is made that app
+flags can remove every vendor clipboard/voice button.

@@ -112,8 +112,13 @@ step, or cancels from the first step. With the keyboard open, the system may
 dismiss it before navigating. During saving, navigation and repeated
 submissions are disabled.
 
-Autofill is disabled in the app; the keyboard is asked to disable autocorrection
-and suggestions. Exact keyboard behavior depends on the watch IME. The layout
+Autofill is disabled for the entire manual-account wizard. All three steps request
+literal input without correction, completion, capitalization, suggestions or
+personalized learning, including a revealed setup key. Names and revealed keys
+use the visible-password IME variation to discourage predictions on keyboards
+that ignore the ordinary no-suggestions flag; this does not change their stored
+values or mask their visible text. The hidden key remains a password field.
+Exact keyboard chrome/behavior still depends on the watch IME. The layout
 accounts for IME insets and scrolls when space is limited. Submission dismisses
 the keyboard so validation feedback can be read on the current step.
 

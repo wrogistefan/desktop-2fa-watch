@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### d2FA Watch visual implementation
 
+- Disable prediction/correction/completion and Autofill throughout manual
+  account setup, using literal-entry IME variations also for visible fields.
+
 - Apply the accepted graphite/blue visual direction in Compose with larger code
   typography, countdown tracks, read-only account detail, shared pill actions and
   shape-aware scrolling. Use the unchanged ecosystem logo in launcher and splash.

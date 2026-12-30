@@ -107,6 +107,7 @@ class ReceiverExperienceDeviceTest {
         compose.waitForIdle()
         await { state(host) { a, s -> s.transferMigrationReview != null && awakeFlag(a) } }
         compose.onNodeWithText("Keep Watch v1").performScrollTo().performClick()
+        compose.waitForIdle() // Apply the window effect before polling its Android flag.
         await { state(host) { a, s -> s.transferMigrationReview == null && s.activeVault != null && !awakeFlag(a) } }
         host.onActivity { a ->
             val s = requireNotNull(a.currentSession)
