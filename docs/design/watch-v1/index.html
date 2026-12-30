@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Desktop‑2FA Watch · Propozycja 01</title>
+  <link rel="icon" href="assets/d2fa-logo.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Przejdź do makiet</a>
+  <header class="masthead">
+    <a class="identity" href="index.html"><span class="brandmark" aria-hidden="true"><img src="assets/d2fa-logo.png" alt=""></span><span>Desktop‑2FA <span class="identity-sub">/ Watch</span></span></a>
+    <div class="edition"><span class="edition-dot"></span> PROPOZYCJA 01 <span class="edition-separator">/</span> DO AKCEPTACJI</div>
+    <a class="board-link" href="index.html?board=1">Plansza ekranów <span aria-hidden="true">↗</span></a>
+  </header>
+  <main id="workspace">
+    <section class="intro" aria-labelledby="page-title">
+      <div><p class="eyebrow">JEDNA MARKA. DWA KSZTAŁTY.</p><h1 id="page-title">Desktop‑2FA.<br><span>Na Twoim nadgarstku.</span></h1></div>
+      <div class="intro-note"><span class="proposal-badge">MAKIETA</span><p>Dane syntetyczne. Statyczne kody demonstracyjne.<br>Bez vaultu, sieci i zmian na zegarku.</p></div>
+    </section>
+    <div id="interactive">
+      <nav class="state-tabs" aria-label="Najważniejsze ekrany">
+        <button data-view="accounts" aria-pressed="true">01 <span>Konta</span></button>
+        <button data-view="locked" aria-pressed="false">02 <span>Odblokowanie</span></button>
+        <button data-view="busy" aria-pressed="false">03 <span>Praca vaultu</span></button>
+        <button data-view="receive" aria-pressed="false">04 <span>Odbiór</span></button>
+        <button data-view="review" aria-pressed="false">05 <span>Zgoda</span></button>
+        <button data-view="saved" aria-pressed="false">06 <span>Wynik</span></button>
+      </nav>
+      <section class="workbench" aria-label="Porównanie ekranów zegarków">
+        <aside class="controls">
+          <p class="eyebrow" id="screen-number">01 / CODZIENNE UŻYCIE</p>
+          <h2 id="screen-title">Kody na pierwszym planie.</h2>
+          <p id="screen-description"></p>
+          <div class="control-fields">
+            <label for="screen-select">Wszystkie stany</label><select id="screen-select"></select>
+            <div class="control-pair"><div><label for="batch-select">Zestaw demo</label><select id="batch-select"><option value="1">1 konto</option><option value="50">50 kont</option></select></div><div><label for="digits-select">Długość kodu</label><select id="digits-select"><option value="6">6 cyfr</option><option value="8">8 cyfr</option></select></div></div>
+            <label class="check"><input type="checkbox" id="large-type"> Większy tekst · 130%</label>
+            <label class="check"><input type="checkbox" id="expiring"> Końcówka okresu kodu</label>
+            <label class="check"><input type="checkbox" id="reduce-motion"> Ograniczony ruch</label>
+          </div>
+          <button id="complete-demo" class="demo-control" hidden>Pokaż zakończenie demonstracji →</button>
+          <p class="interaction-hint">Klikaj przyciski i przewijaj wnętrze zegarka. Pola i kody są wyłącznie ilustracją; nie wpisujesz tu żadnych danych.</p>
+        </aside>
+        <div class="device-comparison" id="comparison"></div>
+      </section>
+      <section class="principles" aria-label="Założenia projektu">
+        <article><span>01</span><h3>Rodzina Desktop‑2FA</h3><p>Oryginalny znak d2FA, grafitowe powierzchnie i niebieski akcent ze strony i aplikacji Desktop.</p></article>
+        <article><span>02</span><h3>Najpierw czytelność</h3><p>Duże cyfry, wyraźna hierarchia i działania o wysokości co najmniej 48 jednostek makiety.</p></article>
+        <article><span>03</span><h3>Każdy stan ma znaczenie</h3><p>Oczekiwanie, zgoda, zapis i wynik nieznany mają osobny język wizualny. Bez pozornych procentów.</p></article>
+      </section>
+    </div>
+    <section id="gallery" class="gallery" aria-label="Plansza propozycji" hidden></section>
+    <section class="tokens" aria-label="Paleta i typografia">
+      <div class="token-heading"><p class="eyebrow">SYSTEM WIZUALNY</p><h2>Grafit. Błękit. Spokój.</h2></div>
+      <div class="swatches"><div><i style="background:#05070b"></i><span>OLED / #05070B</span></div><div><i style="background:#161b22"></i><span>Powierzchnia / #161B22</span></div><div><i style="background:#58a6ff"></i><span>Akcent / #58A6FF</span></div><div><i style="background:#3fb950"></i><span>Zapis / #3FB950</span></div><div><i style="background:#f2cc60"></i><span>Uwaga / #F2CC60</span></div></div>
+    </section>
+    <footer><span>Projekt do przeglądu · 30.12.2026 · żadnej instalacji</span><span>Ikona: zatwierdzony PNG Desktop‑2FA. Teksty ekranów pozostają po angielsku, zgodnie z obecną aplikacją.</span></footer>
+  </main>
+</body>
+</html>

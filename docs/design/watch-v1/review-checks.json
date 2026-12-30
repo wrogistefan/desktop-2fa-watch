@@ -1,0 +1,1451 @@
+{
+  "kind": "HTML prototype checks only; not Wear OS/device acceptance",
+  "states": 20,
+  "renderedCombinations": 160,
+  "scenarios": [
+    {
+      "view": "accounts",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "detail",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "locked",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "setup",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "add",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "busy",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "receive",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "permission",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "pairing",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "review",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "saved",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "cleanup",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "unknown",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "declined",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "empty",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "storage",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "recovery",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "recoveryPreview",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "activation",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "ambient",
+      "large": false,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "accounts",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "detail",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "locked",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "setup",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "add",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "busy",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "receive",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "permission",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "pairing",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "review",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "saved",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "cleanup",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "unknown",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "declined",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "empty",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "storage",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "recovery",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "recoveryPreview",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "activation",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "ambient",
+      "large": false,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "accounts",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "detail",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "locked",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "setup",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "add",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "busy",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "receive",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "permission",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "pairing",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "review",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "saved",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "cleanup",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "unknown",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "declined",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "empty",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "storage",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "recovery",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "recoveryPreview",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "activation",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "ambient",
+      "large": true,
+      "digits": "6",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "accounts",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "detail",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "locked",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "setup",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "add",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "busy",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "receive",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "permission",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "pairing",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "review",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "saved",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "cleanup",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "unknown",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "declined",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "empty",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "storage",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "recovery",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "recoveryPreview",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "activation",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    },
+    {
+      "view": "ambient",
+      "large": true,
+      "digits": "8",
+      "horizontalPageOverflow": false,
+      "badImages": 0,
+      "watchOverflow": [
+        {
+          "shape": "round",
+          "overflow": false
+        },
+        {
+          "shape": "square",
+          "overflow": false
+        }
+      ],
+      "smallTargets": 0
+    }
+  ],
+  "findings": [],
+  "scriptErrors": [],
+  "attemptedExternalRequests": [],
+  "reviewItemsIn50Batch": 50
+}
