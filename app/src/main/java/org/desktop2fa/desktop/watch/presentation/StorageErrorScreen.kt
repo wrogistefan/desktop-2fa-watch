@@ -9,21 +9,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import org.desktop2fa.desktop.watch.presentation.theme.D2faColors
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material3.Button
+import org.desktop2fa.desktop.watch.presentation.WatchButton as Button
 import androidx.wear.compose.material3.Text
 
 @Composable
 internal fun StorageErrorScreen(message: String?, onRetry: () -> Unit, onRecovery: (() -> Unit)? = null,
     busy: Boolean = false, extraActions: @Composable () -> Unit = {}) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(watchContentPadding()),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(message ?: "Vault storage is unavailable", color = Color.White)
-        if (busy) Text("Finishing previous operation…", color = Color.White)
+        Text(message ?: "Vault storage is unavailable", color = D2faColors.Text)
+        if (busy) Text("Finishing previous operation…", color = D2faColors.Text)
         Button(onClick = onRetry, enabled = !busy) { Text("Retry storage check") }
         if (onRecovery != null) Button(onClick = onRecovery, enabled = !busy) { Text("Review recovery files") }
         extraActions()

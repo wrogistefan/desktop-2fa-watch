@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import org.desktop2fa.desktop.watch.presentation.theme.D2faColors
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -53,7 +54,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material3.Button
+import org.desktop2fa.desktop.watch.presentation.WatchButton as Button
 import androidx.wear.compose.material3.Text
 
 @Composable
@@ -157,20 +158,20 @@ private fun SingleFieldStep(
     }
     WatchTextInput(heading) {
         Column(
-            modifier = Modifier.fillMaxSize().background(Color(0xFF0F172A))
+            modifier = Modifier.fillMaxSize().background(D2faColors.Background)
                 .imePadding().verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(watchContentPadding()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(progress, color = Color(0xFF9CA3AF))
-            Text(heading, color = Color.White, textAlign = TextAlign.Center)
+            Text(progress, color = D2faColors.Muted)
+            Text(heading, color = D2faColors.Text, textAlign = TextAlign.Center)
             OutlinedTextField(
                 value = value,
                 onValueChange = onEdit,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
-                    Text(placeholder, color = Color(0xFF9CA3AF), maxLines = 1,
+                    Text(placeholder, color = D2faColors.Muted, maxLines = 1,
                         overflow = TextOverflow.Ellipsis)
                 },
                 trailingIcon = if (secret) ({
@@ -192,28 +193,28 @@ private fun SingleFieldStep(
                 ),
                 keyboardActions = KeyboardActions(onNext = { onSubmit() }, onDone = { onSubmit() }),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    errorTextColor = Color.White,
-                    disabledTextColor = Color(0xFF9CA3AF),
-                    focusedBorderColor = Color(0xFF3B82F6),
-                    unfocusedBorderColor = Color(0xFF9CA3AF)
+                    focusedTextColor = D2faColors.Text,
+                    unfocusedTextColor = D2faColors.Text,
+                    errorTextColor = D2faColors.Text,
+                    disabledTextColor = D2faColors.Muted,
+                    focusedBorderColor = D2faColors.Accent,
+                    unfocusedBorderColor = D2faColors.Muted
                 )
             )
             if (error != null) {
-                Text(error, color = Color(0xFFFCA5A5), textAlign = TextAlign.Center,
+                Text(error, color = D2faColors.Warning, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().bringIntoViewRequester(errorRequester)
                         .semantics { liveRegion = LiveRegionMode.Polite })
             }
             Button(onClick = onSubmit, enabled = enabled) { Text(submitLabel) }
-            notice?.let { Text(it, color = Color(0xFFFCA5A5)) }
+            notice?.let { Text(it, color = D2faColors.Warning) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onBack != null) {
-                    TextButton(onClick = onBack, enabled = enabled) { Text("Back", color = Color.White) }
+                    TextButton(onClick = onBack, enabled = enabled) { Text("Back", color = D2faColors.Text) }
                 }
-                TextButton(onClick = onCancel, enabled = enabled) { Text("Cancel", color = Color.White) }
+                TextButton(onClick = onCancel, enabled = enabled) { Text("Cancel", color = D2faColors.Text) }
             }
-            if (onLock != null) Button(onClick = onLock) { Text("Lock Vault") }
+            if (onLock != null) Button(onClick = onLock, secondary = true) { Text("Lock Vault") }
             Spacer(Modifier.height(12.dp))
         }
     }

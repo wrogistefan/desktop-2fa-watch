@@ -1,5 +1,27 @@
 # UI Test Reports
 
+The [0.4.0 preparation report](release-0.4.0.md) separates earlier physical
+transfer observations from checks on the new native visual implementation.
+
+The [private receiver usability follow-up](receiver-experience-2026-12-30.md)
+records progress animation, screen-on ownership and the owner-approved temporary
+15-minute test-session policy, with explicit security and validation limits.
+
+The [first paired-attempt diagnosis](paired-transfer-attempt-2026-12-30.md)
+records an initial screen-timeout interruption and a subsequent owner-observed
+one-account confirmed save and persistence after a later update/reopen, followed
+by an owner-observed 50-account confirmed save (49 added, one skipped). Terminal
+cleanup errors, full 50-entry persistence/parameter checks and controlled recovery
+remain unresolved or unverified.
+
+The [password confirmation follow-up](password-confirmation-2026-12-30.md)
+records the local setup fix, complete JVM checks, physical isolated setup/unlock
+test and replacement receiver APK. It does not establish paired transfer.
+
+The [2026-12-30 private paired-test preparation](paired-receiver-preparation-2026-12-30.md)
+records receiver source, live CI/review checks, local packaging and device setup.
+Physical transfer scenarios remain NOT RUN until separately observed.
+
 The [experimental manual receive checks](manual-receive-2026-12-02.md) cover
 local permission/attempt ownership, actual MainActivity routing with synthetic
 ports, cancellation and offline build separation. They do not establish real

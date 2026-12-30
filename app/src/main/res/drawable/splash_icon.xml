@@ -1,23 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:gravity="center">
-        <shape android:shape="oval">
-            <solid android:color="#0F172A" />
-        </shape>
-    </item>
-    <item
-        android:width="48dp"
-        android:height="48dp"
-        android:gravity="center">
-        <vector
-            android:width="32dp"
-            android:height="32dp"
-            android:tint="#3B82F6"
-            android:viewportWidth="24"
-            android:viewportHeight="24">
-            <path
-                android:fillColor="#3B82F6"
-                android:pathData="M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12V5L12,1z M12,11.99h7c-0.53,4.12 -3.28,7.79 -7,8.94V12H5V6.3l7,-3.11V11.99z" />
-        </vector>
-    </item>
-</layer-list>
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/d2fa_logo"
+    android:inset="8dp" />

@@ -17,12 +17,19 @@ import android.content.Context
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import org.desktop2fa.desktop.watch.presentation.theme.Desktop2faForWearOSTheme
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import androidx.compose.runtime.collectAsState
 import org.desktop2fa.desktop.watch.transfer.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -49,7 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.graphics.Color
+import org.desktop2fa.desktop.watch.presentation.theme.D2faColors
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -57,7 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.material3.Button
+import org.desktop2fa.desktop.watch.presentation.WatchButton as Button
 import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.delay
 import org.desktop2fa.desktop.watch.vault.PasswordStrengthValidator
@@ -282,6 +289,7 @@ open class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         // Protect every screen, including transitions and unmasked key entry.
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
@@ -300,6 +308,7 @@ open class MainActivity : ComponentActivity() {
         receiverRegistered = true
 
         setContent {
+            Desktop2faForWearOSTheme {
             val context = vaultContext()
             val coroutineScope = rememberCoroutineScope()
 
@@ -351,29 +360,29 @@ open class MainActivity : ComponentActivity() {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color(0xFF0F172A))
+                            .background(D2faColors.Background)
                             .verticalScroll(rememberScrollState())
-                            .padding(24.dp),
+                            .padding(watchContentPadding()),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(text = "desktop-2fa", color = Color.White)
+                        BrandLogo()
                         Spacer(modifier = Modifier.height(8.dp))
                         WorkIndicator()
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = visibleOperation?.label ?: "Checking vault storage…", color = Color(0xFF3B82F6))
-                        Text("This can take a while on your watch.", color = Color.White)
+                        Text(text = visibleOperation?.label ?: "Checking vault storage…", color = D2faColors.Accent)
+                        Text("This can take a while on your watch.", color = D2faColors.Text)
                         if (visibleOperation?.writesStorage == true)
                             Text("Locking or stopping cannot undo a write already started. Review the result before retrying.",
-                                color = Color(0xFFFCA5A5))
-                        operationNotice?.let { Text(it, color = Color(0xFFFCA5A5)) }
+                                color = D2faColors.Warning)
+                        operationNotice?.let { Text(it, color = D2faColors.Warning) }
                         if (receive?.isCurrent() == true) {
                             val ticket = receive.ticket
                             Button(onClick = { act { if (receive.isCurrent(ticket)) receive.close() } }) {
                                 Text("Stop transfer")
                             }
                         }
-                        Button(onClick = { act { lock() } }) { Text("Lock Vault") }
+                        Button(onClick = { act { lock() } }, secondary = true) { Text("Lock Vault") }
                         TransferCleanupAction(cleanup, cleanupStatus, act)
                     }
                 } else if (transferUiEnabled() && reviewOwner != null && reviewCandidate != null) {
@@ -406,8 +415,8 @@ open class MainActivity : ComponentActivity() {
                                 }, onCancel = close, onLock = lockReceive,
                                 busy = lanPermissionPending || cleanupStatus != TransferCleanupOwner.Status.IDLE,
                                 notices = {
-                                    Text("Synthetic test accounts only. Experimental receiver.", color = Color(0xFFFCA5A5))
-                                    (receive.notice ?: lanPermissionNotice)?.let { Text(it, color = Color(0xFFFCA5A5)) }
+                                    Text("Synthetic test accounts only. Experimental receiver.", color = D2faColors.Warning)
+                                    (receive.notice ?: lanPermissionNotice)?.let { Text(it, color = D2faColors.Warning) }
                                     TransferCleanupAction(cleanup, cleanupStatus, act)
                                 })
                     } else ManualReceiveProgress(receive, session, codesActive, cleanup, cleanupStatus, act, close, lockReceive)
@@ -436,13 +445,15 @@ open class MainActivity : ComponentActivity() {
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(Color(0xFF0F172A))
+                                    .background(D2faColors.Background)
+                                    .imePadding()
                                     .verticalScroll(scrollState)
-                                    .padding(16.dp),
+                                    .padding(watchContentPadding()),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text(text = "Create Vault", color = Color.White)
+                                BrandLogo()
+                                WatchHeading("Create Vault")
                                 Spacer(modifier = Modifier.height(8.dp))
                                 OutlinedTextField(
                                     value = passwordInput,
@@ -466,10 +477,10 @@ open class MainActivity : ComponentActivity() {
                                         onNext = { focusManager.moveFocus(FocusDirection.Next) }
                                     ),
                                     colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color.White,
-                                        unfocusedTextColor = Color.White,
-                                        focusedBorderColor = Color(0xFF3B82F6),
-                                        unfocusedBorderColor = Color(0xFF9CA3AF)
+                                        focusedTextColor = D2faColors.Text,
+                                        unfocusedTextColor = D2faColors.Text,
+                                        focusedBorderColor = D2faColors.Accent,
+                                        unfocusedBorderColor = D2faColors.Muted
                                     )
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -494,20 +505,20 @@ open class MainActivity : ComponentActivity() {
                                         onDone = { act { setup() } }
                                     ),
                                     colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color.White,
-                                        unfocusedTextColor = Color.White,
-                                        focusedBorderColor = Color(0xFF3B82F6),
-                                        unfocusedBorderColor = Color(0xFF9CA3AF)
+                                        focusedTextColor = D2faColors.Text,
+                                        unfocusedTextColor = D2faColors.Text,
+                                        focusedBorderColor = D2faColors.Accent,
+                                        unfocusedBorderColor = D2faColors.Muted
                                     )
                                 )
                                 if (errorMessage != null) {
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text(text = errorMessage!!, color = Color(0xFFEF4444))
+                                    Text(text = errorMessage!!, color = D2faColors.Error)
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
-                                cacheWarning?.let { Text(it, color = Color(0xFFFCA5A5)) }
-                                operationNotice?.let { Text(it, color = Color(0xFFFCA5A5)) }
-                                Text("Password required for every session. Remember is no longer available.", color = Color.White)
+                                cacheWarning?.let { Text(it, color = D2faColors.Warning) }
+                                operationNotice?.let { Text(it, color = D2faColors.Warning) }
+                                Text("Your vault stays on this watch.", color = D2faColors.Muted)
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Button(
                                     onClick = { act { setup() } },
@@ -522,20 +533,21 @@ open class MainActivity : ComponentActivity() {
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(Color(0xFF0F172A))
+                                    .background(D2faColors.Background)
+                                    .imePadding()
                                     .verticalScroll(scrollState)
-                                    .padding(16.dp),
+                                    .padding(watchContentPadding()),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text(text = "Unlock Vault", color = Color.White)
+                                BrandLogo(compact = true)
+                                WatchHeading("Unlock Vault")
                                 if (operationPending) {
                                     WorkIndicator()
-                                    Text(if (clearingCache) "Removing remembered password…" else "Finishing previous operation…", color = Color.White)
+                                    Text(if (clearingCache) "Removing remembered password…" else "Finishing previous operation…", color = D2faColors.Text)
                                 }
-                                operationNotice?.let { Text(it, color = Color(0xFFFCA5A5)) }
-                                Text("Password required for every session. Remember is no longer available.", color = Color.White)
-                                cacheWarning?.let { Text(it, color = Color(0xFFFCA5A5)) }
+                                operationNotice?.let { Text(it, color = D2faColors.Warning) }
+                                cacheWarning?.let { Text(it, color = D2faColors.Warning) }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 OutlinedTextField(
                                     value = passwordInput,
@@ -553,15 +565,15 @@ open class MainActivity : ComponentActivity() {
                                         onDone = { act { unlock() } }
                                     ),
                                     colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color.White,
-                                        unfocusedTextColor = Color.White,
-                                        focusedBorderColor = Color(0xFF3B82F6),
-                                        unfocusedBorderColor = Color(0xFF9CA3AF)
+                                        focusedTextColor = D2faColors.Text,
+                                        unfocusedTextColor = D2faColors.Text,
+                                        focusedBorderColor = D2faColors.Accent,
+                                        unfocusedBorderColor = D2faColors.Muted
                                     )
                                 )
                                 if (errorMessage != null) {
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text(text = errorMessage!!, color = Color(0xFFEF4444))
+                                    Text(text = errorMessage!!, color = D2faColors.Error)
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Button(
@@ -595,26 +607,35 @@ open class MainActivity : ComponentActivity() {
                                 initialAnchorItemIndex = addedAccountIndex?.plus(1) ?: 0
                             )
                             val entries = activeVault?.entries ?: emptyList()
+                            // Composition-local only: Lock/disposal discards this navigation state.
+                            var detailIndex by remember { mutableStateOf<Int?>(null) }
+                            val detail = detailIndex?.let(entries::getOrNull)
+                            if (detail != null) {
+                                AccountDetailScreen(detail, currentTime, codesActive,
+                                    onBack = { act { detailIndex = null } }, onLock = { act { lock() } })
+                            } else {
 
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(Color(0xFF0F172A))
-                                    .padding(4.dp),
+                                    .background(D2faColors.Background)
+                                    .padding(horizontal = 0.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 TransformingLazyColumn(
                                     state = listState,
+                                    contentPadding = watchContentPadding(),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .weight(1f)
                                 ) {
                                     item {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Spacer(modifier = Modifier.height(16.dp))
-                                            Text(text = "desktop-2fa", color = Color.White)
+                                            BrandLogo()
+                                            WatchHeading("Accounts")
+                                            Text("${entries.size} on this watch", color = D2faColors.Muted)
                                             recoverySource?.let { source ->
-                                                Text("Recovery view: $source. Read only; no files changed.", color = Color(0xFFFCA5A5))
+                                                Text("Recovery view: $source. Read only; no files changed.", color = D2faColors.Warning)
                                             }
                                             Spacer(modifier = Modifier.height(8.dp))
                                         }
@@ -622,7 +643,7 @@ open class MainActivity : ComponentActivity() {
 
                                     if (entries.isEmpty()) {
                                         item {
-                                            Text(text = "No accounts", color = Color(0xFF9CA3AF))
+                                            Text(text = "No accounts", color = D2faColors.Muted)
                                         }
                                     } else {
                                         // Legacy vaults may contain duplicate names and secrets. The
@@ -632,19 +653,21 @@ open class MainActivity : ComponentActivity() {
                                             Column(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                                                    .background(Color(0xFF1E293B), shape = RoundedCornerShape(16.dp))
+                                                    .padding(vertical = 5.dp)
+                                                    .background(D2faColors.Surface, shape = RoundedCornerShape(17.dp))
+                                                    .clickable(role = Role.Button, onClickLabel = "View account") { act { detailIndex = index } }
                                                     .padding(12.dp),
                                                 horizontalAlignment = Alignment.CenterHorizontally
                                             ) {
                                                 if (index == addedAccountIndex && successMessage != null) {
-                                                    Text("Account added", color = Color(0xFF10B981))
+                                                    Text("Account added", color = D2faColors.Success)
                                                 }
-                                                Text(text = entry.issuer ?: "Service", color = Color(0xFF3B82F6))
-                                                Text(text = entry.accountName ?: "", color = Color(0xFF9CA3AF))
+                                                Text(text = entry.issuer ?: "Service", color = D2faColors.Text,
+                                                    fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                                Text(text = entry.accountName ?: "", color = D2faColors.Muted)
                                                 Spacer(modifier = Modifier.height(4.dp))
-                                                if (codesActive) AccountCode(accountCodeState(entry, currentTime))
-                                                else Text("Codes paused", color = Color(0xFF9CA3AF))
+                                                if (codesActive) AccountCode(accountCodeState(entry, currentTime), entry.period)
+                                                else Text("Codes paused", color = D2faColors.Muted)
                                             }
                                         }
                                     }
@@ -671,20 +694,21 @@ open class MainActivity : ComponentActivity() {
                                             }
                                             TransferCleanupAction(cleanup, cleanupStatus, act)
                                             Spacer(modifier = Modifier.height(4.dp))
-                                            Button(onClick = { act { lock() } }) { Text("Lock Vault") }
+                                            Button(onClick = { act { lock() } }, secondary = true) { Text("Lock Vault") }
                                             if (successMessage != null) {
                                                 Spacer(modifier = Modifier.height(4.dp))
-                                                Text(text = successMessage!!, color = Color(0xFF10B981))
+                                                Text(text = successMessage!!, color = D2faColors.Success)
                                             }
                                             if (errorMessage != null) {
                                                 Spacer(modifier = Modifier.height(4.dp))
-                                                Text(text = errorMessage!!, color = Color(0xFFEF4444))
+                                                Text(text = errorMessage!!, color = D2faColors.Error)
                                             }
-                                            cacheWarning?.let { Text(it, color = Color(0xFFFCA5A5)) }
+                                            cacheWarning?.let { Text(it, color = D2faColors.Warning) }
                                             Spacer(modifier = Modifier.height(16.dp))
                                         }
                                     }
                                 }
+                            }
                             }
                         }
 
@@ -701,6 +725,7 @@ open class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+            }
             }
         }
     }

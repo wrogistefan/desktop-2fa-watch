@@ -1,8 +1,18 @@
 package org.desktop2fa.desktop.watch.presentation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import org.desktop2fa.desktop.watch.presentation.theme.D2faColors
 import androidx.wear.compose.material3.Text
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.desktop2fa.desktop.watch.model.TotpEntry
 import org.desktop2fa.desktop.watch.vault.TotpGenerationException
 import org.desktop2fa.desktop.watch.vault.TotpGenerator
@@ -20,15 +30,21 @@ internal fun accountCodeState(entry: TotpEntry, timeSeconds: Long): AccountCodeS
 }
 
 @Composable
-internal fun AccountCode(state: AccountCodeState) {
+internal fun AccountCode(state: AccountCodeState, period: Int = 30) {
     when (state) {
         is AccountCodeState.Available -> {
-            Text(text = state.code, color = Color.White)
-            Text(text = "${state.secondsRemaining}s remaining", color = Color(0xFF9CA3AF))
+            Text(text = state.code, color = D2faColors.Text,
+                fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium,
+                fontSize = if (state.code.length > 6) 23.sp else 27.sp)
+            Text(text = "${state.secondsRemaining}s remaining", color = D2faColors.Muted, fontSize = 11.sp)
+            Box(Modifier.fillMaxWidth().padding(top = 6.dp).height(3.dp).background(D2faColors.Elevated)) {
+                Box(Modifier.fillMaxWidth((state.secondsRemaining.toFloat() / period.coerceAtLeast(1)).coerceIn(0f, 1f))
+                    .height(3.dp).background(D2faColors.Accent))
+            }
         }
         AccountCodeState.Unavailable -> {
-            Text(text = "Code unavailable", color = Color(0xFFFCA5A5))
-            Text(text = "Check account data and watch time", color = Color(0xFF9CA3AF))
+            Text(text = "Code unavailable", color = D2faColors.Warning)
+            Text(text = "Check account data and watch time", color = D2faColors.Muted)
         }
     }
 }

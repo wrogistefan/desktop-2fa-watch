@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material3.Button
+import org.desktop2fa.desktop.watch.presentation.WatchButton as Button
 import androidx.wear.compose.material3.Text
 import org.desktop2fa.desktop.watch.vault.RecoveryCandidate
 
@@ -27,7 +27,7 @@ internal fun RecoveryScreen(
     onBack: () -> Unit,
     busy: Boolean = false,
 ) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(watchContentPadding())) {
         Text("Recovery: read only")
         Text("Choose a file to view codes. No files will be replaced or removed. Adding accounts is disabled.")
         if (candidates.isEmpty()) Text("No recovery files available. Retry storage check.")

@@ -12,12 +12,12 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import org.desktop2fa.desktop.watch.presentation.theme.D2faColors
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material3.Button
+import org.desktop2fa.desktop.watch.presentation.WatchButton as Button
 import androidx.wear.compose.material3.Text
 import org.desktop2fa.desktop.watch.transfer.TransferSocketEndpoint
 
@@ -42,14 +42,14 @@ internal fun TransferManualAddressScreen(
         act { if (!busy && !addressStep) state = state.back() else onCancel() }
     }
     Column(
-        Modifier.fillMaxSize().background(Color(0xFF0F172A)).imePadding().verticalScroll(scroll).padding(24.dp),
+        Modifier.fillMaxSize().background(D2faColors.Background).imePadding().verticalScroll(scroll).padding(watchContentPadding()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Connect to Desktop", color = Color.White)
+        WatchHeading("Connect to Desktop")
         notices()
-        Text("Use the address and port shown by Desktop on your local network.", color = Color.White)
-        if (!addressStep) Text(state.host, color = Color(0xFF3B82F6))
+        Text("Use the address and port shown by Desktop on your local network.", color = D2faColors.Text)
+        if (!addressStep) Text(state.host, color = D2faColors.Accent)
         key(state.step) {
             OutlinedTextField(
                 value = if (addressStep) state.host else state.port,
@@ -59,10 +59,10 @@ internal fun TransferManualAddressScreen(
                 enabled = !busy,
                 isError = fieldError != null,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                    focusedBorderColor = Color(0xFF3B82F6), unfocusedBorderColor = Color(0xFF9CA3AF),
-                    focusedLabelColor = Color(0xFF3B82F6), unfocusedLabelColor = Color(0xFF9CA3AF),
-                    cursorColor = Color(0xFF3B82F6),
+                    focusedTextColor = D2faColors.Text, unfocusedTextColor = D2faColors.Text,
+                    focusedBorderColor = D2faColors.Accent, unfocusedBorderColor = D2faColors.Muted,
+                    focusedLabelColor = D2faColors.Accent, unfocusedLabelColor = D2faColors.Muted,
+                    cursorColor = D2faColors.Accent,
                 ),
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(
@@ -77,21 +77,21 @@ internal fun TransferManualAddressScreen(
                 ),
             )
         }
-        fieldError?.let { Text(it, color = Color(0xFFFCA5A5)) }
+        fieldError?.let { Text(it, color = D2faColors.Warning) }
         if (addressStep) {
             Button(onClick = { act { if (!busy) state = state.next() } }, enabled = !busy && state.host.isNotEmpty()) {
                 Text("Next")
             }
         } else {
-            if (target != null) Text("${state.host}:${state.port}", color = Color.White)
-            Text("Connecting does not approve any accounts. Review them separately on this watch.", color = Color.White)
+            if (target != null) Text("${state.host}:${state.port}", color = D2faColors.Text)
+            Text("Connecting does not approve any accounts. Review them separately on this watch.", color = D2faColors.Text)
             Button(onClick = { act { if (!busy) state.endpoint()?.let(onConnect) } }, enabled = !busy && target != null) {
                 Text("Connect")
             }
             Button(onClick = { act { if (!busy) state = state.back() } }, enabled = !busy) { Text("Edit address") }
         }
-        Button(onClick = { act { onCancel() } }) { Text("Cancel transfer") }
-        Button(onClick = { act { onLock() } }) { Text("Lock Vault") }
+        Button(onClick = { act { onCancel() } }, secondary = true) { Text("Cancel transfer") }
+        Button(onClick = { act { onLock() } }, secondary = true) { Text("Lock Vault") }
         Spacer(Modifier.height(16.dp))
     }
 }
