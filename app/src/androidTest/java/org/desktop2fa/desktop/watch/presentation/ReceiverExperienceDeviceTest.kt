@@ -54,7 +54,7 @@ class ReceiverExperienceDeviceTest {
         await { state(host) { a, s -> !s.operationPending && s.activeVault != null && a.codesActive } }
         compose.waitForIdle()
     }
-    private fun withVault(test: (ActivityScenario<SyntheticMainActivity>, File) -> Unit) {
+    private fun withVault(version: Int = 2, test: (ActivityScenario<SyntheticMainActivity>, File) -> Unit) {
         assumeTrue(BuildConfig.TRANSFER_RECEIVER_ENABLED)
         compose.mainClock.autoAdvance = true
         val app = instrumentation.targetContext
@@ -80,7 +80,7 @@ class ReceiverExperienceDeviceTest {
             // before launch. This flag belongs only to fixture preparation and is
             // removed before testing the production screen-on ownership.
             active.onActivity { it.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
-            Vault(VaultData(2)).saveNew(file, PASSWORD)
+            Vault(VaultData(version)).saveNew(file, PASSWORD)
             val original = file.readBytes()
             active.onActivity { a ->
                 val s = requireNotNull(a.currentSession)
@@ -96,6 +96,26 @@ class ReceiverExperienceDeviceTest {
             check(VaultSecurityManager.clearPassword(context))
             directory.walkBottomUp().forEach { check(it.delete()) }
         }
+    }
+
+    @Test fun activationConfirmationKeepsDisplayOnButRetainsIdleDeadline() = withVault(version = 1) { host, _ ->
+        unlock(host)
+        host.onActivity { a ->
+            val s = requireNotNull(a.currentSession)
+            a.userAction(s, s.uiToken()) { checkNotNull(s.requestTransferMigration()) }
+        }
+        compose.waitForIdle()
+        await { state(host) { a, s -> s.transferMigrationReview != null && awakeFlag(a) } }
+        compose.onNodeWithText("Keep Watch v1").performScrollTo().performClick()
+        await { state(host) { a, s -> s.transferMigrationReview == null && s.activeVault != null && !awakeFlag(a) } }
+        host.onActivity { a ->
+            val s = requireNotNull(a.currentSession)
+            a.userAction(s, s.uiToken()) { checkNotNull(s.requestTransferMigration()) }
+        }
+        compose.waitForIdle()
+        await { state(host) { a, s -> s.transferMigrationReview != null && awakeFlag(a) } }
+        host.onActivity { a -> a.monotonicOffset += 901_000; assertFalse(a.checkSessionDeadline()) }
+        await { state(host) { a, s -> s.activeVault == null && s.transferMigrationReview == null && !awakeFlag(a) } }
     }
 
     @Test fun busyUnlockAnimatesAndLockReleasesScreenBeforeIoReturns() = withVault { host, _ ->

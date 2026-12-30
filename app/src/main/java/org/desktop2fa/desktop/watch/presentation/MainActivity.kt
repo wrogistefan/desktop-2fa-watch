@@ -20,16 +20,12 @@ import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import org.desktop2fa.desktop.watch.presentation.theme.Desktop2faForWearOSTheme
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import androidx.compose.runtime.collectAsState
 import org.desktop2fa.desktop.watch.transfer.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -38,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -348,7 +343,8 @@ open class MainActivity : ComponentActivity() {
             val reviewCandidate = reviewOwner?.review
             val keepScreenAwake = resumed && deviceReady &&
                 (session.isLoading || session.currentScreen == Screen.SPLASH ||
-                    session.visibleOperation != null || receive?.keepsScreenAwake == true)
+                    session.visibleOperation != null || receive?.keepsScreenAwake == true ||
+                    (transferUiEnabled() && (reviewCandidate != null || session.transferMigrationReview != null)))
             LaunchedEffect(receive?.hasActiveAttempt) { scheduleDeadline() }
             DisposableEffect(keepScreenAwake) {
                 val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
@@ -650,25 +646,14 @@ open class MainActivity : ComponentActivity() {
                                         // current list only appends entries, so positions stay stable.
                                         itemsIndexed(entries, key = { index, _ -> "entry-$index" }) { index, entry ->
 
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(vertical = 5.dp)
-                                                    .background(D2faColors.Surface, shape = RoundedCornerShape(17.dp))
-                                                    .clickable(role = Role.Button, onClickLabel = "View account") { act { detailIndex = index } }
-                                                    .padding(12.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally
-                                            ) {
-                                                if (index == addedAccountIndex && successMessage != null) {
-                                                    Text("Account added", color = D2faColors.Success)
-                                                }
-                                                Text(text = entry.issuer ?: "Service", color = D2faColors.Text,
-                                                    fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                                Text(text = entry.accountName ?: "", color = D2faColors.Muted)
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                                if (codesActive) AccountCode(accountCodeState(entry, currentTime), entry.period)
-                                                else Text("Codes paused", color = D2faColors.Muted)
-                                            }
+                                            WatchAccountCard(
+                                                issuer = entry.issuer ?: "Service",
+                                                account = entry.accountName.orEmpty(),
+                                                code = if (codesActive) accountCodeState(entry, currentTime) else null,
+                                                period = entry.period,
+                                                justAdded = index == addedAccountIndex && successMessage != null,
+                                                onOpen = { act { detailIndex = index } },
+                                            )
                                         }
                                     }
 

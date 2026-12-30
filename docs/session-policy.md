@@ -30,8 +30,17 @@ for real secrets. Guaranteed erasure of JVM/Compose copies remains impossible.
 The visible manual receive form and active attempt request FLAG_KEEP_SCREEN_ON.
 An active attempt suspends only the generic local inactivity check, not any
 existing pairing/startup/TLS/review/reconnect/total-session protocol deadline or
-attempt budget. Ending the attempt restores the original idle deadline without
-renewing it. Manual Lock, actual screen off and leaving the app still stop an
+attempt budget. Ending the attempt resumes the deadline measured from the last
+qualifying local input; termination and network/progress events never renew it.
+Real touch/key/rotary input during an attempt still renews that local deadline,
+as required by the owner's "15 minutes from last local use" decision. A user
+who approves near the end of an attempt therefore has up to 15 minutes from
+that approval, not from Connect. With no local input, the previous deadline is
+unchanged and may already have expired when the attempt ends. No change to the
+native total-session bound is implied.
+Pending account review and v2 activation confirmation also request the visible
+screen-on flag; migration confirmation does not suspend local inactivity.
+Manual Lock, actual screen off and leaving the app still stop an
 active transfer; no background continuation or automatic reconnect is added.
 The flag is removed at terminal/closed states, Lock, onStop and composition
 disposal. Visible vault work also requests it until completion or Lock. There

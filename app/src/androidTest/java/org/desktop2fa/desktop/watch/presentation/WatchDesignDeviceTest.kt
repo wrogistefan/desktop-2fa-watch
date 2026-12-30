@@ -15,13 +15,14 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.wear.compose.material3.Text
 import org.desktop2fa.desktop.watch.presentation.theme.D2faColors
 import org.desktop2fa.desktop.watch.presentation.theme.Desktop2faForWearOSTheme
+import org.desktop2fa.desktop.watch.testing.SyntheticVisualActivity
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -29,7 +30,7 @@ import java.io.File
 
 /** Fixed demonstration text only. Never opens app vault storage, generates TOTP or uses LAN. */
 class WatchDesignDeviceTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<SyntheticVisualActivity>()
 
     @Test fun smallRoundAndSquareLargeTextKeepCodeAndScrollableActionsReachable() {
         val round = mutableStateOf(true)
@@ -50,9 +51,9 @@ class WatchDesignDeviceTest {
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         BrandLogo()
                         WatchHeading("Accounts")
-                        Text("Synthetic example")
-                        AccountCode(AccountCodeState.Available(
-                            if (digits.value == 6) "123456" else "12345678", 22), 45)
+                        WatchAccountCard("Synthetic example", "demo@example.test",
+                            AccountCodeState.Available(if (digits.value == 6) "123456" else "12345678", 22),
+                            45, onOpen = {})
                         WatchButton(onClick = { clicked++ }) { Text("Receive from Desktop") }
                         WatchButton(onClick = { clicked++ }, secondary = true) { Text("Lock Vault") }
                     }
@@ -62,10 +63,13 @@ class WatchDesignDeviceTest {
         for (isRound in listOf(true, false)) for (fontScale in listOf(1f, 1.3f)) for (length in listOf(6, 8)) {
             compose.runOnIdle { round.value = isRound; scale.value = fontScale; digits.value = length }
             val code = if (length == 6) "123456" else "12345678"
-            compose.onNodeWithText(code).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(code, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
             val viewport = compose.onNodeWithTag("design-viewport").fetchSemanticsNode().boundsInRoot
-            val bounds = compose.onNodeWithText(code).fetchSemanticsNode().boundsInRoot
+            val bounds = compose.onNodeWithText(code, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             assertTrue("Code fits horizontally", bounds.left >= viewport.left && bounds.right <= viewport.right)
+            assertTrue("Code stays on one line", bounds.height <= viewport.width / 220f * 40f * fontScale)
+            if (fontScale == 1f && length == 6)
+                export("design-viewport", "native-synthetic-account-${if (isRound) "round" else "square"}.png")
             compose.onNodeWithText("Lock Vault").performScrollTo().assertIsDisplayed().performClick()
         }
         assertEquals(8, clicked)
@@ -88,11 +92,15 @@ class WatchDesignDeviceTest {
         }
         compose.onNodeWithText("Saving accounts").assertIsDisplayed()
         compose.onNodeWithText("Lock Vault").performScrollTo().assertIsDisplayed()
-        // Export only this explicitly synthetic render, never the main Activity window.
+        export("synthetic-progress", "native-synthetic-progress.png")
+    }
+
+    private fun export(tag: String, name: String) {
+        // Export only explicitly synthetic renders, never the main Activity window.
         val output = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
             "visual-review").apply { mkdirs() }
-        File(output, "native-synthetic-progress.png").outputStream().use {
-            compose.onNodeWithTag("synthetic-progress").captureToImage().asAndroidBitmap()
+        File(output, name).outputStream().use {
+            compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
                 .compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }

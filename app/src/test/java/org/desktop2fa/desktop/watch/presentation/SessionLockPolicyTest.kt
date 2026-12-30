@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SessionLockPolicyTest {
+    @Test fun realLocalInputDuringTransferRenewsFromThatInputButEndingDoesNot() {
+        var time = 0L
+        val policy = SessionLockPolicy({ time }, 900_000)
+        policy.start()
+        time = 890_000
+        assertTrue(policy.input(suspendInactivity = true)) // Actual on-watch approval/touch.
+        time = 900_000
+        assertFalse(policy.expired(suspendInactivity = true))
+        assertEquals(890_000L, policy.remainingMillis())
+        assertFalse(policy.expired()) // Termination resumes the same local-input deadline.
+        time = 1_789_999
+        assertFalse(policy.expired())
+        assertEquals(1L, policy.remainingMillis())
+        time++
+        assertFalse(policy.input()) // Cannot revive it at the exact boundary.
+    }
     @Test fun experimentalScreenOffRetainsOriginalFifteenMinuteDeadline() {
         var time = 0L
         val policy = SessionLockPolicy({ time }, 900_000)

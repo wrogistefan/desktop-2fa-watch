@@ -1,0 +1,63 @@
+# PR #113 Kilo dispositions — 2026-12-30
+
+Initial review of `db3bc5ce098a8a41ad2f58e1f0ef77ff93c89947`:
+2 warnings, 1 suggestion, no critical findings. Owner approval of the final
+dispositions is required before merge. This document does not itself grant it.
+
+## Local input during a bounded active receive
+
+[Inline finding 5102946628](https://github.com/wrogistefan/desktop-2fa-watch/pull/113#discussion_r5102946628)
+correctly identified ambiguity in "restore the original deadline". The explicit
+owner decision is **15 minutes from the last local use**, including a real
+touch/key/rotary event during an attempt. Freezing the deadline at Connect would
+change that decision. The implementation therefore continues to renew only on
+qualifying local input. Protocol/network events and termination do not renew it.
+
+Clarify `docs/session-policy.md` and add a controlled-time regression covering
+local approval near the old deadline, termination with the same remaining time,
+and expiry at exactly 15 minutes after that approval. Existing passive-transfer
+coverage remains. An unlocked interval may span almost 30 minutes from Connect
+if the owner interacts near the end, but remains 15 minutes from the **last
+input**, not 30. The native session deadline still independently bounds receiving.
+No protocol/KDF change or fake local activity is introduced.
+
+Disposition: clarify documentation/test the existing owner-approved policy;
+do not adopt the proposed deadline freeze.
+
+## Pending review / v2 activation screen-on ownership
+
+[Inline finding 5102946637](https://github.com/wrogistefan/desktop-2fa-watch/pull/113#discussion_r5102946637).
+The normal receive review is already inside an active attempt, but explicit
+coverage also protects the review-only route. Add pending review and migration
+confirmation to visible screen-on ownership. Use `reviewCandidate != null`,
+not an arbitrary non-null owner retained during failed cleanup, to avoid keeping
+the display on indefinitely after terminal states.
+
+Add a physical-window test with an isolated empty encrypted v1 fixture: pending
+activation holds the flag; declining drops it without changing storage; a new
+confirmation still expires at local inactivity and clears both vault and flag.
+Actual screen-off, departure and Lock continue to cancel pending confirmation;
+no background review retention or implicit approval is added.
+
+Disposition: fix with lifecycle/idle regression, keeping the fail-closed policy.
+
+## Complete dark theming for both component libraries
+
+[Inline finding 5102946648](https://github.com/wrogistefan/desktop-2fa-watch/pull/113#discussion_r5102946648).
+The cited `surface`/`inverse*` roles belong to standard Material3 and are not
+parameters of Wear Material3 `ColorScheme` 1.5.6. However the app uses both
+libraries: standard outlined fields/text actions/progress and Wear actions/text.
+Provide a standard `darkColorScheme` around the Wear theme and explicitly fill
+all Wear palette roles, including error containers. Default standard Material3
+roles now inherit a dark scheme; no unsupported Wear API is added.
+
+Disposition: apply the intent using the actual APIs; compile and rerun native
+synthetic visual checks. This is not a complete accessibility audit.
+
+## Additional native layout verification
+
+Use the same `WatchAccountCard` in the actual list and synthetic UI test. Bound
+numeral size by available card width so all 6/8 digits fit a single line even
+on a narrow round screen at 130% system text. Labels/actions retain full system
+font scaling. The raw code string and generator parameters remain unchanged.
+The test uses fixed demonstration values, never a vault secret or generated TOTP.

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <activity android:name=".testing.SyntheticVisualActivity"
+            android:exported="false" android:taskAffinity=""
+            android:theme="@style/MainActivityTheme" />
         <!-- Only Android's signature-permission-protected IME manager may bind. -->
         <service android:name=".testing.SyntheticFullscreenIme"
             android:label="Synthetic test keyboard" android:exported="true"

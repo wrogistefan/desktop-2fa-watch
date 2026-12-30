@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30 — experimental pre-release
+
+### d2FA Watch visual implementation
+
+- Apply the accepted graphite/blue visual direction in Compose with larger code
+  typography, countdown tracks, read-only account detail, shared pill actions and
+  shape-aware scrolling. Use the unchanged ecosystem logo in launcher and splash.
+- Publish an explicitly labeled synthetic-only receiverDebug test APK. Ordinary
+  builds stay offline. Owner-run 50-account transfer: 49 added / 1 skipped;
+  unexpected termination errors and remaining acceptance checks stay open.
+  See [release notes](docs/releases/0.4.0.md) for current scope and limitations;
+  the incremental implementation entries below do not waive those gates.
+
 ### Private receiver test usability
 
 - Keep the visible screen on during manual receiving and vault work; show an
