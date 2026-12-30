@@ -143,7 +143,11 @@ The [accepted session policy](session-policy.md) is implemented by #25/#26:
 password-only sessions with screen-off/device-lock, Activity-stop and 60-second
 inactivity locking.
 
-Creation requires at least 8 characters and a heuristic score of 3 or more.
+Creation requires at least 8 characters and a heuristic score of 3 or more,
+plus an exact matching confirmation before any storage operation. Confirmation
+is memory-only, cleared before creation I/O and on Lock/disposal, and never
+passed to storage or restored by Android. It reduces accidental typo lockout;
+it does not recover an existing password or guarantee that the owner remembers it.
 Mixed case, digits, symbols, and length of at least 12 add points. This is not
 zxcvbn, an entropy estimate, or equivalent to the desktop password policy.
 The UI unlocks an existing vault with its password without strength enforcement.

@@ -41,7 +41,8 @@ watch requires the vault password. Opening the keyboard alone preserves an
 unexpired draft; edits renew the deadline, but merely leaving the keyboard open
 does not. Codes pause while the app is paused or lacks window focus.
 
-On first launch, **Create Vault** asks for a master password. The current UI
+On first launch, **Create Vault** asks for a master password and **Confirm Password**.
+Enter the same password twice; neither field is restored after Lock or restart. The UI
 requires at least 8 characters and a heuristic score of at least 3. Mixed case,
 digits, symbols, and length contribute to the score. Use a long, unique password;
 the score is not a measured estimate of resistance to guessing.
@@ -49,7 +50,7 @@ the score is not a measured estimate of resistance to guessing.
 There is no Remember checkbox. Keep your own record of the password.
 
 Tap **Initialize Vault** and wait for key derivation and storage to finish.
-The app currently asks for the password once, without a confirmation field.
+Different or missing confirmation prevents creation without writing any vault data.
 Setup refuses to replace an existing vault, including a file created after the
 startup check. If storage cannot be inspected or a backup needs recovery, the
 app shows a storage error and retry action instead of opening setup.

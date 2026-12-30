@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Vault setup
+
+- Require a matching password confirmation before creating a vault. The first
+  keyboard action moves to confirmation instead of submitting setup; Lock and
+  submission clear both fields. Existing vault passwords and formats are unchanged.
+
 ### Experimental manual receive integration
 
 - Connect the manual target form to the guarded receiver in receiverDebug only,

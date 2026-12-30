@@ -47,6 +47,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -378,6 +380,7 @@ open class MainActivity : ComponentActivity() {
                         )
 
                         Screen.SETUP -> {
+                            val focusManager = LocalFocusManager.current
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -405,6 +408,34 @@ open class MainActivity : ComponentActivity() {
                                     keyboardOptions = KeyboardOptions(
                                         keyboardType = KeyboardType.Password,
                                         autoCorrectEnabled = false,
+                                        imeAction = ImeAction.Next
+                                    ),
+                                    keyboardActions = KeyboardActions(
+                                        onNext = { focusManager.moveFocus(FocusDirection.Next) }
+                                    ),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedTextColor = Color.White,
+                                        unfocusedTextColor = Color.White,
+                                        focusedBorderColor = Color(0xFF3B82F6),
+                                        unfocusedBorderColor = Color(0xFF9CA3AF)
+                                    )
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedTextField(
+                                    value = passwordConfirmationInput,
+                                    enabled = !operationPending,
+                                    onValueChange = { value -> act {
+                                        if (!operationPending) {
+                                            passwordConfirmationInput = value
+                                            errorMessage = null
+                                        }
+                                    } },
+                                    label = { Text("Confirm Password") },
+                                    singleLine = true,
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Password,
+                                        autoCorrectEnabled = false,
                                         imeAction = ImeAction.Done
                                     ),
                                     keyboardActions = KeyboardActions(
@@ -427,7 +458,8 @@ open class MainActivity : ComponentActivity() {
                                 Text("Password required for every session. Remember is no longer available.", color = Color.White)
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Button(
-                                    onClick = { act { setup() } }
+                                    onClick = { act { setup() } },
+                                    enabled = !operationPending
                                 ) {
                                     Text("Initialize Vault")
                                 }

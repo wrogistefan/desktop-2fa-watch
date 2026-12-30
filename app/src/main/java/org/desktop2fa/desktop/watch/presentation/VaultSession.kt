@@ -144,6 +144,7 @@ internal class VaultSession(
     var currentScreen by mutableStateOf(Screen.SPLASH)
         private set
     var passwordInput by mutableStateOf("")
+    var passwordConfirmationInput by mutableStateOf("")
     var errorMessage by mutableStateOf<String?>(null)
     var successMessage by mutableStateOf<String?>(null)
         private set
@@ -229,6 +230,7 @@ internal class VaultSession(
         activeVault = null
         sessionPassword = ""
         passwordInput = ""
+        passwordConfirmationInput = ""
         wizardState = AccountWizardState()
         recoverySource = null
         recoveryCandidates = emptyList()
@@ -383,9 +385,15 @@ internal class VaultSession(
             errorMessage = if (supplied.isBlank()) "Password cannot be empty" else strength.feedback
             return
         }
+        if (supplied != passwordConfirmationInput) {
+            errorMessage = "Passwords do not match. Enter the same password in both fields."
+            return
+        }
         passwordInput = ""
+        passwordConfirmationInput = ""
         operation(mutation = true, work = { storage.create(supplied) }, success = {
             passwordInput = ""
+            passwordConfirmationInput = ""
             activeVault = it
             sessionPassword = supplied
             currentScreen = Screen.MAIN
