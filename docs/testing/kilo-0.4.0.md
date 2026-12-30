@@ -88,3 +88,20 @@ logged or changed by this configuration. Device tests inspect only flags and
 fixed headings, including the actual input-connection path for all three steps.
 Keyboard providers still control their own chrome; no claim is made that app
 flags can remove every vendor clipboard/voice button.
+
+## Follow-up review of 0cd12b9: API-level false positive
+
+The follow-up labels `EditorInfo.setInitialSurroundingText` API 31+ and predicts
+`NoSuchMethodError` on minSdk 30. The authoritative
+[Android API reference](https://developer.android.com/reference/android/view/inputmethod/EditorInfo#setInitialSurroundingText(java.lang.CharSequence))
+explicitly lists **Added in API level 30**. The API-31 note below it concerns
+dropping non-Parcelable spans, not introduction of the method. The method is
+therefore compatible with this project's minimum API 30. Do not add a false
+API-31 guard or suppress lint. Add a source note and retain the correct call.
+Android 11 physical/emulator execution has not been performed for this change;
+the API compatibility conclusion is based on the platform reference and build
+API checking, not an invented device PASS.
+
+Disposition: reject the incorrect API-level premise using the platform source;
+no functional change to the already approved code. Owner accepted the previous
+dispositions and conditional merge after final checks on 2026-12-31.

@@ -256,5 +256,5 @@ internal fun configureManualAccountEditor(attributes: EditorInfo, heading: Strin
     // also request literal entry; visible-password keeps names/revealed keys readable.
     attributes.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
         if (maskedSecret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-    attributes.setInitialSurroundingText("")
+    attributes.setInitialSurroundingText("") // Available since API 30, matching minSdk; see kilo-0.4.0.md.
 }
