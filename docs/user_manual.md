@@ -1,5 +1,29 @@
 # Desktop-2FA for Wear OS User Manual
 
+## Private synthetic receiver test build
+
+The current receiverDebug test build keeps an idle main-screen vault session
+in RAM for up to **15 minutes after local input**. On a device configured with
+a secure system lock, display sleep alone can preserve that existing session
+while Android reports it unlocked. Manual Lock, observed device lock, app
+departure, Activity recreation or process death still require the vault password.
+It does not independently detect whether the watch is on a wrist. Devices without
+a secure system lock still require the vault password after display sleep.
+This temporary test policy does not apply to ordinary builds; see its
+[scope and limitations](session-policy.md).
+
+During a manual receive form/active transfer and visible vault work, the app
+requests that its visible screen stay on. Active transfer keeps its existing
+protocol deadlines and does not require artificial taps. Pressing the power
+button, locking or leaving can still terminate the attempt. Confirmed save and
+unknown results must still be checked before retrying.
+
+An animated ring and an operation description indicate ongoing vault work,
+including unlock, creation, transfer storage activation, incoming-account checks
+and encryption/save. The ring is indeterminate: it is not a percentage or an
+estimated finishing time. Lock remains available; it cannot undo a write already
+started. After 30 seconds the existing storage notice can provide further guidance.
+
 This manual covers the development version after the 0.2.0 MVP. The app runs independently on a Wear OS watch
 and generates TOTP codes locally. A phone companion and cloud account are not required.
 
@@ -35,7 +59,7 @@ credentials are scheduled for removal without resetting the vault. If cleanup
 fails, deletion is unconfirmed: data may remain and older app versions could use
 it. This version ignores it for unlocking. There is no password-reset or
 cached-password recovery feature. See the [session decision](session-policy.md).
-Screen off/device lock, leaving the app (Activity stop) or 60 seconds without
+In ordinary builds, screen off/device lock, leaving the app (Activity stop) or 60 seconds without
 input locks the vault and clears unfinished input. Returning or waking the
 watch requires the vault password. Opening the keyboard alone preserves an
 unexpired draft; edits renew the deadline, but merely leaving the keyboard open

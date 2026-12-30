@@ -78,6 +78,7 @@ class VaultSessionTest {
         assertNull(activeVault)
         assertEquals("", passwordInput)
         assertEquals("", passwordConfirmationInput)
+        assertNull(visibleOperation)
         assertEquals(AccountWizardState(), wizardState)
         assertNull(recoverySource)
         assertTrue(recoveryCandidates.isEmpty())
@@ -181,6 +182,41 @@ class VaultSessionTest {
         }
         assertEquals(1, original.entries.size)
         assertEquals(2, f.storage.current.entries.size)
+    }
+
+    @Test fun screenOffRetentionKeepsOnlyIdleVaultAndInvalidatesQueuedUiActions() = Fixture().use { f ->
+        f.unlock()
+        val token = f.ui { uiToken() }
+        f.ui {
+            assertTrue(canRetainForScreenOff)
+            assertTrue(pauseForScreenOff())
+            assertFalse(acceptsUiToken(token))
+            assertNotNull(activeVault)
+            assertEquals(Screen.MAIN, currentScreen)
+            addAccount()
+            assertFalse(pauseForScreenOff()) // Never retain an account-secret draft.
+            wizardState = DRAFT
+            submitAccount()
+        }
+        f.idle()
+        f.ui { assertEquals(2, activeVault!!.entries.size) } // Original in-memory password still works.
+    }
+
+    @Test fun operationProgressClearsOnLockBeforeBlockedIoFinishes() = Fixture().use { f ->
+        val gate = Gate()
+        f.storage.before = { if (it == "unlock") gate.block() }
+        try {
+            f.ui { passwordInput = PASSWORD; unlock() }; gate.await()
+            f.ui {
+                assertEquals(VaultOperation.UNLOCK, visibleOperation)
+                assertFalse(canRetainForScreenOff)
+                lock()
+                assertNull(visibleOperation)
+                assertClosed()
+            }
+        } finally { gate.release.countDown() }
+        f.idle()
+        f.ui { assertNull(visibleOperation); assertNull(activeVault) }
     }
 
     @Test fun staleUiCallbacksCannotBelongToANewlyUnlockedSession() = Fixture().use { f ->

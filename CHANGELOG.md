@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Private receiver test usability
+
+- Keep the visible screen on during manual receiving and vault work; show an
+  animated indeterminate indicator and the current operation instead of static
+  loading text. Lock and write-outcome safeguards remain available.
+- Owner-approved receiverDebug-only test policy: 15-minute local idle sessions,
+  RAM-only retention of an idle main vault across display sleep on securely
+  locked devices that Android still reports unlocked, and no generic inactivity
+  interruption during a bounded active receive attempt. Ordinary builds and all
+  protocol deadlines remain unchanged; no remembered-password storage is added.
+
 ### Vault setup
 
 - Require a matching password confirmation before creating a vault. The first

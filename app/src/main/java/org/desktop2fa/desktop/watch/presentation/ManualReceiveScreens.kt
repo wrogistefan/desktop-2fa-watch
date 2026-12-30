@@ -37,6 +37,7 @@ internal fun ManualReceiveProgress(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Receive from Desktop", color = Color.White)
+        if (receive.keepsScreenAwake && codesActive) WorkIndicator()
         val code = attempt.pairingCode
         if (receive.isCurrent() && codesActive &&
             attempt.phase in setOf(VaultReceiveController.Phase.PAIRING, VaultReceiveController.Phase.CHANNEL) &&

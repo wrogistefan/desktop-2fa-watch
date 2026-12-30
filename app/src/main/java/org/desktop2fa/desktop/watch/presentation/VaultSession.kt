@@ -77,6 +77,20 @@ internal sealed interface TransferStatusResult {
 /** Non-secret, process-local handoff; never a persisted receipt or active session. */
 internal class LateSessionNotice(val message: String)
 
+/** Fixed, non-secret UI descriptions; never derive progress text from vault data. */
+internal enum class VaultOperation(val label: String, val writesStorage: Boolean = false) {
+    CHECK_STORAGE("Checking vault storage…"),
+    CREATE("Creating and encrypting vault…", true),
+    UNLOCK("Unlocking vault…"),
+    LIST_RECOVERY("Checking recovery files…"),
+    OPEN_RECOVERY("Opening recovery vault…"),
+    SAVE_ACCOUNT("Encrypting and saving account…", true),
+    ENABLE_V2("Preparing transfer storage…", true),
+    CHECK_RECEIPT("Checking saved transfer status…"),
+    PREPARE_TRANSFER("Checking incoming accounts…"),
+    SAVE_TRANSFER("Encrypting and saving accounts…", true),
+}
+
 /** Synchronous storage boundary; the session always calls it on its I/O dispatcher. */
 internal open class VaultSessionStorage(
     private val file: File, private val noBackupDirectory: File?, private val clearCache: () -> Boolean,
@@ -151,6 +165,8 @@ internal class VaultSession(
     var cacheWarning by mutableStateOf<String?>(null)
         private set
     var isLoading by mutableStateOf(false)
+        private set
+    var visibleOperation by mutableStateOf<VaultOperation?>(null)
         private set
     var operationPending by mutableStateOf(false)
         private set
@@ -231,11 +247,27 @@ internal class VaultSession(
         sessionPassword = ""
         passwordInput = ""
         passwordConfirmationInput = ""
+        visibleOperation = null
         wizardState = AccountWizardState()
         recoverySource = null
         recoveryCandidates = emptyList()
         addedAccountIndex = null
         successMessage = null
+    }
+
+    /** Experimental screen-off retention never retains a draft, transfer or in-flight operation. */
+    val canRetainForScreenOff: Boolean get() = !disposed && !operationPending && currentScreen == Screen.MAIN &&
+        activeVault != null && recoverySource == null && !transferOpen && transferUiOwner == null &&
+        transferMigrationReview == null
+
+    fun pauseForScreenOff(): Boolean {
+        if (!canRetainForScreenOff) return false
+        generation = Any() // Queued UI callbacks cannot become valid again on wake.
+        clearTransferState()
+        passwordInput = ""
+        passwordConfirmationInput = ""
+        wizardState = AccountWizardState()
+        return true
     }
 
     /** Invalidates before clearing UI. A synchronous write already in progress may still commit. */
@@ -278,6 +310,7 @@ internal class VaultSession(
     }
 
     private fun <T> operation(
+        kind: VaultOperation? = null,
         loading: Boolean = true,
         mutation: Boolean = false,
         work: () -> T,
@@ -289,6 +322,7 @@ internal class VaultSession(
         val token = generation
         operationPending = true
         isLoading = loading
+        visibleOperation = kind
         mutationInFlight = false
         operationNotice = null
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -333,6 +367,7 @@ internal class VaultSession(
                     operationNotice = null
                     operationPending = false
                     isLoading = false
+                    visibleOperation = null
                     mutationInFlight = false
                     if (cleanupRequested) cleanup()
                     notifyTransferChanged()
@@ -356,7 +391,7 @@ internal class VaultSession(
     fun startup() {
         if (disposed || operationPending) return
         val acknowledged = presentedNotice
-        operation(work = {
+        operation(kind = VaultOperation.CHECK_STORAGE, work = {
             // A fresh/recreated owner only presents this notice. A subsequent explicit
             // Retry acknowledges it; merely assigning a screen is not user observation.
             acknowledged?.let { storage.acknowledgeNotice(it) }
@@ -391,7 +426,7 @@ internal class VaultSession(
         }
         passwordInput = ""
         passwordConfirmationInput = ""
-        operation(mutation = true, work = { storage.create(supplied) }, success = {
+        operation(kind = VaultOperation.CREATE, mutation = true, work = { storage.create(supplied) }, success = {
             passwordInput = ""
             passwordConfirmationInput = ""
             activeVault = it
@@ -408,7 +443,7 @@ internal class VaultSession(
         val supplied = passwordInput
         if (supplied.isBlank()) { errorMessage = "Password cannot be empty"; return }
         passwordInput = ""
-        operation(work = { storage.unlock(supplied) }, success = {
+        operation(kind = VaultOperation.UNLOCK, work = { storage.unlock(supplied) }, success = {
             passwordInput = ""
             activeVault = it
             sessionPassword = supplied
@@ -424,7 +459,7 @@ internal class VaultSession(
         })
     }
 
-    fun listRecovery() = operation(work = { storage.inventory() }, success = {
+    fun listRecovery() = operation(kind = VaultOperation.LIST_RECOVERY, work = { storage.inventory() }, success = {
         recoveryCandidates = it
         passwordInput = ""
         errorMessage = null
@@ -435,7 +470,7 @@ internal class VaultSession(
         if (operationPending || disposed) return
         val supplied = passwordInput
         passwordInput = ""
-        operation(work = { storage.recover(candidate, supplied) }, success = {
+        operation(kind = VaultOperation.OPEN_RECOVERY, work = { storage.recover(candidate, supplied) }, success = {
             passwordInput = ""
             activeVault = it.vault
             recoverySource = it.sourceLabel
@@ -493,7 +528,7 @@ internal class VaultSession(
         }
         val supplied = sessionPassword
         // Capture on the UI thread, before entering I/O; no Compose state is read there.
-        operation(loading = false, mutation = true, work = {
+        operation(kind = VaultOperation.SAVE_ACCOUNT, loading = false, mutation = true, work = {
             storage.commit(candidate, supplied)
         }, success = { result ->
             wizardState = AccountWizardState()
@@ -539,7 +574,7 @@ internal class VaultSession(
         val baseline = consent.baseline()
         val supplied = sessionPassword
         transferMigrationReview = null
-        operation(loading = false, mutation = true, work = {
+        operation(kind = VaultOperation.ENABLE_V2, loading = false, mutation = true, work = {
             storage.activateTransfer(baseline, supplied)
         }, success = { result ->
             if (result.requiresReview) review("Transfer activation could not be confirmed cleanly. Review existing storage and its safety copy.")
@@ -594,7 +629,7 @@ internal class VaultSession(
         if (!acceptsTransferToken(token) || operationPending) return false
         transferStatus = null
         val supplied = sessionPassword
-        operation(loading = false, work = { storage.transferStatus(transferId, sha256, supplied) }, success = {
+        operation(kind = VaultOperation.CHECK_RECEIPT, loading = false, work = { storage.transferStatus(transferId, sha256, supplied) }, success = {
             if (acceptsTransferToken(token)) transferStatus = it?.let(TransferStatusResult::Found) ?: TransferStatusResult.Unknown
         }, failure = {
             if (acceptsTransferToken(token)) transferStatus = TransferStatusResult.Failed(
@@ -613,7 +648,7 @@ internal class VaultSession(
         transferResult = null
         transferError = null
         val supplied = sessionPassword
-        operation(loading = false, work = { storage.prepareTransfer(offer, supplied) }, success = {
+        operation(kind = VaultOperation.PREPARE_TRANSFER, loading = false, work = { storage.prepareTransfer(offer, supplied) }, success = {
             if (token === transferEpoch && transferOpen) when (it) {
                 is TransferPreparation.Review -> transferReview = it.candidate
                 is TransferPreparation.AlreadySaved -> {
@@ -642,7 +677,7 @@ internal class VaultSession(
         transferApproval = approval
         transferReview = null
         transferResult = null
-        operation(loading = false, mutation = true, work = {
+        operation(kind = VaultOperation.SAVE_TRANSFER, loading = false, mutation = true, work = {
             storage.commitTransfer(candidate, supplied, approval)
         }, success = { result ->
             if (token === transferEpoch) {

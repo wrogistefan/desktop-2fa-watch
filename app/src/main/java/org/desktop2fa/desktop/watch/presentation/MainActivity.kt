@@ -110,16 +110,20 @@ open class MainActivity : ComponentActivity() {
 
     protected open fun monotonicMillis(): Long = SystemClock.elapsedRealtime()
     protected open fun wallClockMillis(): Long = System.currentTimeMillis()
-    private val lockPolicy = SessionLockPolicy({ monotonicMillis() })
+    private val lockPolicy by lazy { SessionLockPolicy({ monotonicMillis() },
+        if (transferUiEnabled()) 15 * 60_000L else 60_000L) }
+    protected open fun deviceInteractive(): Boolean = getSystemService(PowerManager::class.java).isInteractive
+    protected open fun deviceAuthenticationLocked(): Boolean = getSystemService(KeyguardManager::class.java).isDeviceLocked
+    protected open fun deviceHasSecureLock(): Boolean = getSystemService(KeyguardManager::class.java).isDeviceSecure
     private var timeoutJob: Job? = null
     private var started = false
     private var resumed by mutableStateOf(false)
     private var focused by mutableStateOf(false)
     private var deviceReady by mutableStateOf(false)
     private var clockRevision by mutableStateOf(0)
-    private var lockBeforeBinding = false
     private var receiverRegistered = false
     private var unavailableLocked = false
+    private var retainedScreenOffSession = false
     internal val codesActive: Boolean get() = resumed && focused && deviceReady
     internal fun notifyWallClockChanged() { checkSessionDeadline(); clockRevision++ }
 
@@ -127,8 +131,7 @@ open class MainActivity : ComponentActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == Intent.ACTION_SCREEN_OFF) {
                 deviceReady = false
-                unavailableLocked = true
-                invalidateSession()
+                handleUnavailableDevice()
             } else {
                 checkSessionDeadline()
                 clockRevision++
@@ -137,34 +140,56 @@ open class MainActivity : ComponentActivity() {
     }
 
     private fun invalidateSession() {
+        retainedScreenOffSession = false
         lockPolicy.locked()
         timeoutJob?.cancel()
-        val session = currentSession
-        if (session == null) lockBeforeBinding = true else session.lock()
+        // Before composition is bound there is no decrypted session to clear.
+        // Do not race a deferred Lock's credential cleanup against initial startup.
+        currentSession?.lock()
         currentReceive?.close()
     }
 
+    private fun canRetainScreenOffSession(): Boolean = transferUiEnabled() && !deviceInteractive() &&
+        deviceHasSecureLock() && !deviceAuthenticationLocked() && currentReceive?.isCurrent() != true &&
+        currentSession?.canRetainForScreenOff == true && !lockPolicy.expired()
+
+    private fun handleUnavailableDevice() {
+        if (unavailableLocked) {
+            // An authentication lock must still invalidate a previously retained dark-screen session.
+            if (retainedScreenOffSession &&
+                (deviceAuthenticationLocked() || !deviceHasSecureLock() || lockPolicy.expired())) invalidateSession()
+            return
+        }
+        unavailableLocked = true
+        if (canRetainScreenOffSession()) retainedScreenOffSession = currentSession?.pauseForScreenOff() == true
+        else invalidateSession()
+    }
+
+    private fun activeTransfer(): Boolean = transferUiEnabled() && currentReceive?.hasActiveAttempt == true
+
     internal fun checkSessionDeadline(): Boolean {
+        if (retainedScreenOffSession && (deviceAuthenticationLocked() || !deviceHasSecureLock())) invalidateSession()
         // A recreated window can already own focus without another Activity
         // callback. Reconcile before accepting input or publishing I/O results.
         focused = hasWindowFocus()
-        deviceReady = getSystemService(PowerManager::class.java).isInteractive &&
+        deviceReady = deviceInteractive() &&
             // Wear OS may keep an insecure Keyguard showing but occluded by the
             // app. That is not an authentication-locked device (isDeviceLocked).
-            !getSystemService(KeyguardManager::class.java).isDeviceLocked
+            !deviceAuthenticationLocked()
         if (!deviceReady) {
             // Cleanup may finish while the display stays off. Do not repeatedly
             // invalidate its new generation and schedule another cleanup.
-            if (!unavailableLocked) { unavailableLocked = true; invalidateSession() }
+            handleUnavailableDevice()
             return false
         }
         unavailableLocked = false
-        if (lockPolicy.expired()) { invalidateSession(); return false }
+        if (lockPolicy.expired(suspendInactivity = activeTransfer())) { invalidateSession(); return false }
         return true
     }
 
     private fun scheduleDeadline() {
         timeoutJob?.cancel()
+        if (activeTransfer()) return // Existing fixed protocol/session deadlines remain authoritative.
         val remaining = lockPolicy.remainingMillis() ?: return
         timeoutJob = lifecycleScope.launch {
             delay(remaining.coerceAtLeast(1))
@@ -176,7 +201,7 @@ open class MainActivity : ComponentActivity() {
     private fun input(): Boolean {
         if (!checkSessionDeadline()) return false
         if (!started || !deviceReady) return false
-        if (!lockPolicy.input()) { invalidateSession(); return false }
+        if (!lockPolicy.input(suspendInactivity = activeTransfer())) { invalidateSession(); return false }
         scheduleDeadline()
         return true
     }
@@ -219,8 +244,10 @@ open class MainActivity : ComponentActivity() {
     override fun onStop() {
         resumed = false
         started = false
-        lockPolicy.stop()
-        invalidateSession()
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val retain = canRetainScreenOffSession()
+        lockPolicy.stop(retainDeadline = retain)
+        if (retain) retainedScreenOffSession = currentSession?.pauseForScreenOff() == true else invalidateSession()
         super.onStop()
     }
 
@@ -278,7 +305,11 @@ open class MainActivity : ComponentActivity() {
 
             val session = remember {
                 VaultSession(coroutineScope, createSessionStorage(context), beforePublish = { checkSessionDeadline() },
-                    onLocked = { lockPolicy.locked(); timeoutJob?.cancel() })
+                    onLocked = {
+                        retainedScreenOffSession = false
+                        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        lockPolicy.locked(); timeoutJob?.cancel()
+                    })
             }
             val uiToken = session.uiToken()
             val act: (() -> Unit) -> Unit = { action -> userAction(session, uiToken, action) }
@@ -293,7 +324,6 @@ open class MainActivity : ComponentActivity() {
             DisposableEffect(session) {
                 currentSession = session
                 currentReceive = receive
-                if (lockBeforeBinding) { lockBeforeBinding = false; session.lock() }
                 onDispose {
                     try { receive?.dispose() }
                     finally {
@@ -307,20 +337,42 @@ open class MainActivity : ComponentActivity() {
             val scrollState = rememberScrollState()
             val reviewOwner = session.transferUiOwner
             val reviewCandidate = reviewOwner?.review
+            val keepScreenAwake = resumed && deviceReady &&
+                (session.isLoading || session.currentScreen == Screen.SPLASH ||
+                    session.visibleOperation != null || receive?.keepsScreenAwake == true)
+            LaunchedEffect(receive?.hasActiveAttempt) { scheduleDeadline() }
+            DisposableEffect(keepScreenAwake) {
+                val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                if (keepScreenAwake) window.addFlags(flag) else window.clearFlags(flag)
+                onDispose { window.clearFlags(flag) }
+            }
             with(session) {
-                if (isLoading || currentScreen == Screen.SPLASH) {
+                if (isLoading || visibleOperation != null || currentScreen == Screen.SPLASH) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(Color(0xFF0F172A))
-                            .padding(16.dp),
+                            .verticalScroll(rememberScrollState())
+                            .padding(24.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(text = "desktop-2fa", color = Color.White)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = "Loading Secure Vault...", color = Color(0xFF3B82F6))
+                        WorkIndicator()
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(text = visibleOperation?.label ?: "Checking vault storage…", color = Color(0xFF3B82F6))
+                        Text("This can take a while on your watch.", color = Color.White)
+                        if (visibleOperation?.writesStorage == true)
+                            Text("Locking or stopping cannot undo a write already started. Review the result before retrying.",
+                                color = Color(0xFFFCA5A5))
                         operationNotice?.let { Text(it, color = Color(0xFFFCA5A5)) }
+                        if (receive?.isCurrent() == true) {
+                            val ticket = receive.ticket
+                            Button(onClick = { act { if (receive.isCurrent(ticket)) receive.close() } }) {
+                                Text("Stop transfer")
+                            }
+                        }
                         Button(onClick = { act { lock() } }) { Text("Lock Vault") }
                         TransferCleanupAction(cleanup, cleanupStatus, act)
                     }
@@ -478,6 +530,7 @@ open class MainActivity : ComponentActivity() {
                             ) {
                                 Text(text = "Unlock Vault", color = Color.White)
                                 if (operationPending) {
+                                    WorkIndicator()
                                     Text(if (clearingCache) "Removing remembered password…" else "Finishing previous operation…", color = Color.White)
                                 }
                                 operationNotice?.let { Text(it, color = Color(0xFFFCA5A5)) }

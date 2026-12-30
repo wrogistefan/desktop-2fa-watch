@@ -62,6 +62,22 @@ class ManualReceiveSessionTest {
         }
     }
 
+    @Test fun awakeRequestEndsWithClosedAttemptOrLocalScreen() = Fixture().use { f ->
+        val ticket = f.open()
+        f.ui {
+            assertTrue(f.receive.keepsScreenAwake)
+            assertFalse(f.receive.hasActiveAttempt)
+            f.receive.connect(ticket, endpoint)
+            assertTrue(f.receive.hasActiveAttempt)
+            assertTrue(f.receive.keepsScreenAwake)
+            f.attempts.single().finish()
+            assertFalse(f.receive.hasActiveAttempt)
+            assertFalse(f.receive.keepsScreenAwake)
+            f.receive.close()
+            assertFalse(f.receive.keepsScreenAwake)
+        }
+    }
+
     @Test fun permissionGrantAloneDoesNotReserveIssueCodeOrStart() = Fixture().use { f ->
         val ticket = f.open()
         f.ui {

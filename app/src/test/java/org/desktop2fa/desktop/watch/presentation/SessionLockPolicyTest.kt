@@ -4,6 +4,33 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SessionLockPolicyTest {
+    @Test fun experimentalScreenOffRetainsOriginalFifteenMinuteDeadline() {
+        var time = 0L
+        val policy = SessionLockPolicy({ time }, 900_000)
+        policy.start()
+        time = 60_000
+        policy.stop(retainDeadline = true)
+        assertFalse(policy.input())
+        time = 899_999
+        policy.start()
+        assertFalse(policy.expired())
+        assertEquals(1L, policy.remainingMillis())
+        time++
+        assertFalse(policy.input()) // Wake/input at the deadline cannot revive the session.
+    }
+
+    @Test fun activeTransferSuspendsOnlyInactivityWithoutRenewingIt() {
+        var time = 0L
+        val policy = SessionLockPolicy({ time })
+        policy.start()
+        time = 90_000
+        assertFalse(policy.expired(suspendInactivity = true))
+        assertTrue(policy.expired()) // Terminal transfer does not grant another idle interval.
+        time = 100_000
+        policy.input()
+        time--
+        assertTrue(policy.expired(suspendInactivity = true)) // Rollback still fails closed.
+    }
     @Test fun exactSixtySecondBoundaryExpiresBeforeInputCanExtendIt() {
         var time = 100L
         val policy = SessionLockPolicy({ time })

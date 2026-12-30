@@ -44,6 +44,12 @@ internal class SyntheticWatchContext(base: Context, val directory: File) : Conte
 
 /** Non-exported debug host uses the production screen and callbacks unchanged. */
 open class SyntheticMainActivity : MainActivity() {
+    internal var interactiveOverride: Boolean? = null
+    internal var authenticationLockedOverride: Boolean? = null
+    internal var secureLockOverride: Boolean? = null
+    override fun deviceInteractive() = interactiveOverride ?: super.deviceInteractive()
+    override fun deviceAuthenticationLocked() = authenticationLockedOverride ?: super.deviceAuthenticationLocked()
+    override fun deviceHasSecureLock() = secureLockOverride ?: super.deviceHasSecureLock()
     internal var transferPermission: Boolean? = null
     internal var permissionRequests = 0
     internal var receiveFactory: ((VaultSession, CoroutineScope, TransferSocketEndpoint,
@@ -61,6 +67,7 @@ open class SyntheticMainActivity : MainActivity() {
     override fun transferUiEnabled(): Boolean =
         intent.getBooleanExtra("syntheticTransferUi", false) || super.transferUiEnabled()
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        if (intent.getBooleanExtra("syntheticWakeOnLaunch", false)) setTurnScreenOn(true)
         super.onCreate(savedInstanceState)
         if (intent.getBooleanExtra("syntheticKeepScreenOn", false)) {
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
