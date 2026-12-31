@@ -34,8 +34,8 @@ android {
         applicationId = "org.desktop2fa.desktop.watch"
         minSdk = 30
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.4.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "TRANSFER_NATIVE_ENABLED", transferNativeEnabled.toString())
         buildConfigField("boolean", "TRANSFER_RECEIVER_ENABLED", "false")

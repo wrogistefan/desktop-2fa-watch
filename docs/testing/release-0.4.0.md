@@ -1,5 +1,12 @@
 # 0.4.0 pre-release preparation — 2026-12-30
 
+**Post-release owner finding (2026-12-31):** the Samsung keyboard stopped at one
+character in service/account names. The eight checks below covered flags and
+layout but missed text continuity. A new input-connection regression fails on
+0.4.0's cleared initial context. See the [0.4.1 follow-up](release-0.4.1.md).
+The original 0.4.0 artifacts/hashes remain unchanged; this finding is not hidden
+by relabeling the earlier tests.
+
 Status: local verification complete; final-head CI/review is the merge gate. This report must not be read as real-secret
 acceptance. The owner approved the visual proposal, synthetic-only GitHub
 pre-release, and the three Kilo dispositions for PR #112. PR #112 was squash

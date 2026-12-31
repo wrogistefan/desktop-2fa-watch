@@ -6,7 +6,7 @@ Compose for Wear OS, with a local encrypted vault designed around the
 
 🌐 **Project website:** [desktop-2fa.org](https://desktop-2fa.org/)
 
-![Version](https://img.shields.io/badge/version-0.4.0--pre--release-blue)
+![Version](https://img.shields.io/badge/version-0.4.1--pre--release-blue)
 ![Status](https://img.shields.io/badge/status-experimental-orange)
 ![Minimum API](https://img.shields.io/badge/Android_API-30%2B-green)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -16,6 +16,11 @@ Compose for Wear OS, with a local encrypted vault designed around the
 approved d2FA Watch visual direction and ecosystem launcher/startup branding,
 password confirmation, visible vault-operation progress and an explicitly enabled
 manual Desktop receiver. Ordinary debug/release builds remain offline.
+
+**0.4.1 fixes the owner-reported one-character name-input regression in 0.4.0.**
+It preserves Compose's IME text/selection while keeping suggestions/correction
+and Autofill disabled. See the [patch evidence](docs/testing/release-0.4.1.md).
+The original 0.4.0 artifacts/checksums are retained; both versions are synthetic-only.
 
 The first owner-run physical transfer of 50 synthetic accounts reported **49 added /
 1 skipped**. Unexpected termination errors were also reported on both applications;

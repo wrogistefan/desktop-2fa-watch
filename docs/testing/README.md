@@ -1,5 +1,10 @@
 # UI Test Reports
 
+The [0.4.1 manual-input follow-up](release-0.4.1.md) records the owner-observed
+one-character regression, its failing 0.4.0 input-connection reproduction and
+the corrected multi-character/refocus tests. Earlier 0.4.0 flags-only results
+did not establish text continuity.
+
 The [0.4.0 preparation report](release-0.4.0.md) separates earlier physical
 transfer observations from checks on the new native visual implementation.
 

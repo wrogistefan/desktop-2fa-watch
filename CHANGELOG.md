@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-31 — experimental pre-release
+
+- Preserve the initial text/selection supplied by Compose to the IME. Clearing
+  that context in 0.4.0 broke multi-character service/account input on the owner's
+  Samsung keyboard. Keep the no-suggestions/literal-input and Autofill policy.
+- Add an actual input-connection regression for incremental names and refocus;
+  it fails on 0.4.0 before the fix. No vault or protocol change.
+
 ## [0.4.0] - 2026-12-30 — experimental pre-release
 
 ### d2FA Watch visual implementation
