@@ -101,9 +101,8 @@ fun AccountWizard(
             enabled = !state.isSaving,
             secret = state.step == AccountStep.SECRET,
             keyboardType = when (state.step) {
-                AccountStep.SERVICE -> KeyboardType.Ascii
-                AccountStep.ACCOUNT -> KeyboardType.Email
-                AccountStep.SECRET -> if (revealSecret) KeyboardType.Ascii else KeyboardType.Password
+                AccountStep.SERVICE, AccountStep.ACCOUNT -> KeyboardType.Uri
+                AccountStep.SECRET -> if (revealSecret) KeyboardType.Uri else KeyboardType.Password
             },
             revealSecret = revealSecret,
             onToggleSecret = { revealSecret = !revealSecret },
@@ -159,7 +158,7 @@ private fun SingleFieldStep(
             errorRequester.bringIntoView()
         }
     }
-    WatchTextInput(heading, maskedSecret = secret && !revealSecret) {
+    WatchTextInput(heading) {
         Column(
             modifier = Modifier.fillMaxSize().background(D2faColors.Background)
                 .imePadding().verticalScroll(rememberScrollState())
@@ -226,7 +225,7 @@ private fun SingleFieldStep(
 /** Keep the step title available to IMEs that use their own full-screen editor. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun WatchTextInput(heading: String, maskedSecret: Boolean, content: @Composable () -> Unit) {
+private fun WatchTextInput(heading: String, content: @Composable () -> Unit) {
     // Compose manages its own view's autofill importance. Exclude the window root
     // so child reconfiguration cannot re-enable Autofill for this wizard.
     val autofillRoot = LocalView.current.rootView
@@ -235,11 +234,11 @@ private fun WatchTextInput(heading: String, maskedSecret: Boolean, content: @Com
         autofillRoot.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         onDispose { autofillRoot.importantForAutofill = previous }
     }
-    val interceptor = remember(heading, maskedSecret) {
+    val interceptor = remember(heading) {
         PlatformTextInputInterceptor { request, next ->
             next.startInputMethod(PlatformTextInputMethodRequest { attributes ->
                 val connection = request.createInputConnection(attributes)
-                configureManualAccountEditor(attributes, heading, maskedSecret)
+                configureManualAccountEditor(attributes, heading)
                 connection
             })
         }
@@ -248,19 +247,18 @@ private fun WatchTextInput(heading: String, maskedSecret: Boolean, content: @Com
 }
 
 /** Literal-entry mode for every step, including visible setup keys. No input text is inspected. */
-// These fields contain account labels/Base32 keys, not a remote sign-in password.
-// Password variations only select literal IME behavior; Wear's sign-in heuristic does not apply.
-@android.annotation.SuppressLint("WearPasswordInput")
-internal fun configureManualAccountEditor(attributes: EditorInfo, heading: String, maskedSecret: Boolean) {
+internal fun configureManualAccountEditor(attributes: EditorInfo, heading: String) {
     attributes.hintText = heading
     attributes.fieldName = heading
     attributes.imeOptions = attributes.imeOptions or
         EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI or
         EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-    // Some IMEs ignore NO_SUGGESTIONS for normal/email text. Password variations
-    // also request literal entry; visible-password keeps names/revealed keys readable.
-    attributes.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
-        if (maskedSecret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+    // Keep the type chosen by Compose (URI for literal names/revealed keys,
+    // password for a hidden key). Overriding it with visible-password only at
+    // the IME boundary leaves the provider and Compose using different modes.
+    val correctionFlags = InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE or
+        InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+    attributes.inputType = (attributes.inputType and correctionFlags.inv()) or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
     // Keep Compose's initial text/selection intact: literal IMEs need that
     // context to continue an existing name after input-connection recreation.
 }

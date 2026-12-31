@@ -98,6 +98,45 @@ class ReceiverExperienceDeviceTest {
         }
     }
 
+    @Test fun productionWizardAcceptsBothNamesThroughSystemInputDispatch() = withVault { host, _ ->
+        unlock(host)
+        host.onActivity { a ->
+            val s = requireNotNull(a.currentSession)
+            a.userAction(s, s.uiToken()) { s.addAccount() }
+        }
+        compose.waitForIdle()
+        fun enterName(expectedLength: Int, text: String) {
+            compose.onNode(hasSetTextAction()).performClick()
+            instrumentation.sendStringSync(text) // System dispatch, not Compose's direct text semantics.
+            compose.waitForIdle()
+            var accepted = false
+            try {
+                compose.waitUntil(5_000) {
+                    accepted = state(host) { _, s -> s.wizardState.value == text }
+                    accepted
+                }
+            } catch (_: ComposeTimeoutException) { /* Report only non-secret state below. */ }
+            host.onActivity { a ->
+                val s = requireNotNull(a.currentSession)
+                assertTrue("Synthetic dispatch: screen=${s.currentScreen}, step=${s.wizardState.step}, " +
+                    "length=${s.wizardState.value.length}/$expectedLength, active=${s.activeVault != null}, lifecycle=${a.lifecycle.currentState}", accepted)
+            }
+        }
+        enterName(4, "Demo")
+        host.onActivity { a ->
+            val s = requireNotNull(a.currentSession)
+            a.userAction(s, s.uiToken()) { s.submitAccount() }
+        }
+        compose.waitForIdle()
+        assertTrue(state(host) { _, s -> s.wizardState.step == AccountStep.ACCOUNT })
+        enterName(4, "test")
+        host.onActivity { a ->
+            val s = requireNotNull(a.currentSession)
+            a.userAction(s, s.uiToken()) { s.cancelDraft() }
+        }
+        assertTrue(state(host) { _, s -> s.currentScreen == Screen.MAIN && s.wizardState.value.isEmpty() })
+    }
+
     @Test fun activationConfirmationKeepsDisplayOnButRetainsIdleDeadline() = withVault(version = 1) { host, _ ->
         unlock(host)
         host.onActivity { a ->

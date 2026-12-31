@@ -78,7 +78,7 @@ class ManualAccountKeyboardDeviceTest {
 
     private fun literal(flags: Flags, masked: Boolean) {
         assertEquals(InputType.TYPE_CLASS_TEXT, flags.type and InputType.TYPE_MASK_CLASS)
-        assertEquals(if (masked) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+        assertEquals(if (masked) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI,
             flags.type and InputType.TYPE_MASK_VARIATION)
         assertTrue(flags.type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0)
         assertEquals(0, flags.type and (InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE or
@@ -124,12 +124,13 @@ class ManualAccountKeyboardDeviceTest {
     @Test fun revealedKeyAndNamesCannotKeepAutocompleteOrCorrectionFlags() {
         for (masked in listOf(false, true)) {
             val attributes = EditorInfo().apply {
-                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS or
+                inputType = InputType.TYPE_CLASS_TEXT or
+                    (if (masked) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI) or
                     InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE or
                     InputType.TYPE_TEXT_FLAG_CAP_WORDS
                 imeOptions = EditorInfo.IME_ACTION_NEXT
             }
-            configureManualAccountEditor(attributes, "Synthetic field", masked)
+            configureManualAccountEditor(attributes, "Synthetic field")
             literal(Flags(attributes.fieldName, attributes.inputType, attributes.imeOptions), masked)
             assertEquals(EditorInfo.IME_ACTION_NEXT, attributes.imeOptions and EditorInfo.IME_MASK_ACTION)
         }

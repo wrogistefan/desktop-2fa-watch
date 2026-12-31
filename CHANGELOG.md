@@ -7,11 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.4.1] - 2026-12-31 — experimental pre-release
+## [0.4.1 investigation] - 2026-12-31 — deferred, not released
+
+- Owner rejected both candidates: Samsung touch input still stops at one letter;
+  suggestions returned with the URI candidate. Keep #115 open for other-device
+  feedback; the proposed corrections below are not a verified product fix.
 
 - Preserve the initial text/selection supplied by Compose to the IME. Clearing
   that context in 0.4.0 broke multi-character service/account input on the owner's
   Samsung keyboard. Keep the no-suggestions/literal-input and Autofill policy.
+- Choose the non-prose literal mode in Compose itself for names/revealed keys;
+  do not override a different Compose input type with visible-password in EditorInfo.
 - Add an actual input-connection regression for incremental names and refocus;
   it fails on 0.4.0 before the fix. No vault or protocol change.
 

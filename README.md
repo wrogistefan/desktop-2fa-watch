@@ -1,5 +1,10 @@
 # 🛡️ Desktop-2FA for Wear OS
 
+> Investigation archive only: the 0.4.1 candidates did not resolve Samsung
+> touch-keyboard input. The owner deferred this work as known issue #115.
+> This branch is not an accepted fix or a published release. Published baseline:
+> [v0.4.0](https://github.com/wrogistefan/desktop-2fa-watch/releases/tag/v0.4.0).
+
 An offline TOTP authenticator for your wrist. Built with Kotlin and Jetpack
 Compose for Wear OS, with a local encrypted vault designed around the
 [Desktop-2FA](https://github.com/wrogistefan/desktop-2fa) file format.
