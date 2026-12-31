@@ -77,6 +77,8 @@ class VaultSessionTest {
     private fun VaultSession.assertClosed() {
         assertNull(activeVault)
         assertEquals("", passwordInput)
+        assertEquals("", passwordConfirmationInput)
+        assertNull(visibleOperation)
         assertEquals(AccountWizardState(), wizardState)
         assertNull(recoverySource)
         assertTrue(recoveryCandidates.isEmpty())
@@ -95,11 +97,75 @@ class VaultSessionTest {
         when (kind) {
             "startup" -> startup()
             "unlock" -> { passwordInput = PASSWORD; unlock() }
-            "setup" -> { passwordInput = PASSWORD; setup() }
+            "setup" -> { passwordInput = PASSWORD; passwordConfirmationInput = PASSWORD; setup() }
             "inventory" -> listRecovery()
             "recovery" -> { passwordInput = PASSWORD; openRecovery(CANDIDATE) }
             "add" -> submitAccount()
         }
+    }
+
+    @Test fun setupRequiresExactConfirmationBeforeAnyStorageCall() = Fixture().use { f ->
+        f.storage.missing = true
+        f.ui { startup() }; f.idle()
+        val calls = f.storage.calls
+        for (confirmation in listOf("", PASSWORD.lowercase(), "$PASSWORD ")) {
+            f.ui {
+                passwordInput = PASSWORD
+                passwordConfirmationInput = confirmation
+                setup()
+                assertEquals(Screen.SETUP, currentScreen)
+                assertFalse(operationPending)
+                assertNull(activeVault)
+                assertEquals("Passwords do not match. Enter the same password in both fields.", errorMessage)
+            }
+            assertEquals(calls, f.storage.calls)
+            assertTrue(f.storage.missing)
+        }
+    }
+
+    @Test fun matchingSetupClearsBothFieldsBeforeIoAndCreatesUnlockableSession() = Fixture().use { f ->
+        f.storage.missing = true
+        f.ui { startup() }; f.idle()
+        val gate = Gate()
+        f.storage.before = { if (it == "setup") gate.block() }
+        try {
+            f.ui { passwordInput = PASSWORD; passwordConfirmationInput = PASSWORD; setup() }
+            gate.await()
+            f.ui {
+                assertEquals("", passwordInput)
+                assertEquals("", passwordConfirmationInput)
+                assertTrue(operationPending)
+            }
+        } finally { gate.release.countDown() }
+        f.idle()
+        f.ui { assertEquals(Screen.MAIN, currentScreen); lock() }; f.idle()
+        f.unlock()
+        f.ui { assertEquals(Screen.MAIN, currentScreen) }
+    }
+
+    @Test fun lockAndDisposeClearUnsubmittedPasswordConfirmation() {
+        for (dispose in listOf(false, true)) Fixture().use { f ->
+            f.storage.missing = true
+            f.ui { startup() }; f.idle()
+            f.ui {
+                passwordInput = PASSWORD
+                passwordConfirmationInput = PASSWORD
+                if (dispose) dispose() else lock()
+                assertClosed()
+            }
+        }
+    }
+
+    @Test fun failedCreationClearsBothFieldsAndRequiresStorageReview() = Fixture().use { f ->
+        f.storage.missing = true
+        f.ui { startup() }; f.idle()
+        f.storage.before = { if (it == "setup") throw VaultIOException("Synthetic write failure") }
+        f.ui { passwordInput = PASSWORD; passwordConfirmationInput = PASSWORD; setup() }; f.idle()
+        f.ui {
+            assertEquals(Screen.STORAGE_ERROR, currentScreen)
+            assertClosed()
+        }
+        assertTrue(f.storage.missing)
     }
 
     @Test fun normalPasswordSessionAndAdditionKeepAnImmutableExistingSnapshot() = Fixture().use { f ->
@@ -116,6 +182,41 @@ class VaultSessionTest {
         }
         assertEquals(1, original.entries.size)
         assertEquals(2, f.storage.current.entries.size)
+    }
+
+    @Test fun screenOffRetentionKeepsOnlyIdleVaultAndInvalidatesQueuedUiActions() = Fixture().use { f ->
+        f.unlock()
+        val token = f.ui { uiToken() }
+        f.ui {
+            assertTrue(canRetainForScreenOff)
+            assertTrue(pauseForScreenOff())
+            assertFalse(acceptsUiToken(token))
+            assertNotNull(activeVault)
+            assertEquals(Screen.MAIN, currentScreen)
+            addAccount()
+            assertFalse(pauseForScreenOff()) // Never retain an account-secret draft.
+            wizardState = DRAFT
+            submitAccount()
+        }
+        f.idle()
+        f.ui { assertEquals(2, activeVault!!.entries.size) } // Original in-memory password still works.
+    }
+
+    @Test fun operationProgressClearsOnLockBeforeBlockedIoFinishes() = Fixture().use { f ->
+        val gate = Gate()
+        f.storage.before = { if (it == "unlock") gate.block() }
+        try {
+            f.ui { passwordInput = PASSWORD; unlock() }; gate.await()
+            f.ui {
+                assertEquals(VaultOperation.UNLOCK, visibleOperation)
+                assertFalse(canRetainForScreenOff)
+                lock()
+                assertNull(visibleOperation)
+                assertClosed()
+            }
+        } finally { gate.release.countDown() }
+        f.idle()
+        f.ui { assertNull(visibleOperation); assertNull(activeVault) }
     }
 
     @Test fun staleUiCallbacksCannotBelongToANewlyUnlockedSession() = Fixture().use { f ->
@@ -248,7 +349,7 @@ class VaultSessionTest {
         val occupied = Gate()
         f.ioExecutor.submit { occupied.block() }; occupied.await()
         try {
-            f.ui { passwordInput = PASSWORD; setup(); dispose() }
+            f.ui { passwordInput = PASSWORD; passwordConfirmationInput = PASSWORD; setup(); dispose() }
             f.job.cancel()
         } finally { occupied.release.countDown() }
         runBlocking { withTimeout(5_000) { f.job.join() } }

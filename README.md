@@ -6,17 +6,32 @@ Compose for Wear OS, with a local encrypted vault designed around the
 
 🌐 **Project website:** [desktop-2fa.org](https://desktop-2fa.org/)
 
-![Version](https://img.shields.io/badge/version-0.3.0-blue)
-![Status](https://img.shields.io/badge/status-MVP-orange)
+![Version](https://img.shields.io/badge/version-0.4.0--pre--release-blue)
+![Status](https://img.shields.io/badge/status-experimental-orange)
 ![Minimum API](https://img.shields.io/badge/Android_API-30%2B-green)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![Build](https://github.com/wrogistefan/desktop-2fa-watch/actions/workflows/android.yml/badge.svg)](https://github.com/wrogistefan/desktop-2fa-watch/actions)
 
-The **v0.3.0** tag marks the local foundations for future selected-account transfer: guided account setup, password-only sessions, automatic locking, safer storage and pinned interoperability tests. Physical evidence and remaining limits are recorded in the [device report](docs/testing/physical-watch-2026-11-11.md). Transfer, import/export and synchronization are not implemented; the communication model and outstanding roadmap checks remain separate work.
+**0.4.0 is a synthetic-only experimental pre-release.** It introduces the
+approved d2FA Watch visual direction and ecosystem launcher/startup branding,
+password confirmation, visible vault-operation progress and an explicitly enabled
+manual Desktop receiver. Ordinary debug/release builds remain offline.
+
+The first owner-run physical transfer of 50 synthetic accounts reported **49 added /
+1 skipped**. Unexpected termination errors were also reported on both applications;
+cleanup and the remaining acceptance gates stay open. This is not real-secret
+approval or a completed security review. See [release notes](docs/releases/0.4.0.md),
+[paired evidence](docs/testing/paired-transfer-attempt-2026-12-30.md) and
+[receiver build instructions](docs/transfer/receiver-debug.md).
 
 ---
 
-The owner-provided [transfer specification v0.3 and implementation status](docs/transfer/README.md) now define the proposed communication profile. The [Watch v2 storage migration design](docs/transfer/vault-v2-proposal.md) is accepted, including its older-reader limitations; the storage codec and isolated native proof of concept are implemented. Migration UI, the account receiver and required platform/device checks remain pending; transfer remains unavailable.
+The receiver-only 15-minute RAM session is a temporary test setting, with the
+limitations described in [session policy](docs/session-policy.md). New sessions
+still require the password. Transfer requires manual IPv4/port, a writable unlocked
+Watch v2 vault, explicit Connect and separate on-watch account approval. LAN
+permission requires another Connect. Import/export and synchronization remain
+separate roadmap work. See the [transfer implementation status](docs/transfer/README.md).
 
 ## ✨ Features
 
@@ -39,7 +54,24 @@ not expose those settings.
 
 ## 📸 Screenshots
 
-### Wear OS emulator
+### 0.4.0 native component renders
+
+These are native Compose test renders from the physical SM-L705F, using fixed
+demonstration text. The account images show the shared card component under the
+round/square layout configurations, not complete watch screens. The displayed
+numerals are fixed placeholders, not generated TOTP. The progress image is a
+synthetic operation illustration, not evidence of a transfer/save result.
+
+| Account card, round layout | Account card, square layout | Operation fixture |
+|:-------------------------:|:--------------------------:|:-----------------:|
+| <img src="assets/screenshots/0.4.0/native-synthetic-account-round.png" width="220" alt="Native synthetic card in the round layout"> | <img src="assets/screenshots/0.4.0/native-synthetic-account-square.png" width="220" alt="Native synthetic card in the square layout"> | <img src="assets/screenshots/0.4.0/native-synthetic-progress.png" width="220" alt="Native synthetic operation progress fixture"> |
+
+See the [release verification report](docs/testing/release-0.4.0.md). A physical
+square watch was not tested; shape and density configurations were controlled
+inside the native fixture. The [approved design board](docs/design/watch-v1/README.md)
+remains available separately and is labeled as a prototype.
+
+### Historical UI — Wear OS emulator
 
 Captured from the Large Round Wear OS emulator (454 × 454), using synthetic
 accounts. Duplicate names are intentional regression-test data. These are
@@ -55,7 +87,7 @@ The development version adds a guided, one-field-per-screen setup:
 |:--------------:|:------------------:|
 | <img src="assets/screenshots/account-wizard.png" width="240" alt="Service name step with a heading above its single input"> | <img src="assets/screenshots/setup-key-validation.png" width="240" alt="Setup key step explaining that zero is not a Base32 character"> |
 
-### Galaxy Watch Ultra
+### Historical UI — Galaxy Watch Ultra
 
 The wizard was also checked on a physical Galaxy Watch Ultra (SM-L705F).
 See the [device report](docs/testing/galaxy-watch-ultra.md) for test results,

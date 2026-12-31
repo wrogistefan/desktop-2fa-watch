@@ -59,6 +59,10 @@ internal class ManualReceiveSession(
         shown && !disposed && scopeActive() && screenToken?.let(session::acceptsUiToken) == true && writable()
     val remainingAttempts: Int get() = TransferPairingScreen.MAX_ATTEMPTS -
         (pairing?.usedAttempts ?: TransferPairingScreen.MAX_ATTEMPTS)
+    val hasActiveAttempt: Boolean get() = isCurrent() && attempt?.task?.isActive == true && !attemptJoined &&
+        attempt?.phase !in setOf(VaultReceiveController.Phase.CLOSED, VaultReceiveController.Phase.CLEANUP_PENDING) &&
+        attempt?.owner?.phase !in setOf(TransferProtocol.Phase.SAVED, TransferProtocol.Phase.CLOSED)
+    val keepsScreenAwake: Boolean get() = isCurrent() && (attempt == null || hasActiveAttempt)
 
     /** Caller first counts this explicit local action through MainActivity.userAction. */
     fun open(): Boolean {

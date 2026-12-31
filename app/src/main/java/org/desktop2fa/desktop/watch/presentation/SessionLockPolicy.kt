@@ -13,18 +13,18 @@ internal class SessionLockPolicy(
         if (lastInput == null) lastInput = now()
     }
 
-    fun stop() { started = false; lastInput = null }
+    fun stop(retainDeadline: Boolean = false) { started = false; if (!retainDeadline) lastInput = null }
     fun locked() { lastInput = null }
 
-    fun expired(): Boolean {
+    fun expired(suspendInactivity: Boolean = false): Boolean {
         val last = lastInput ?: return false
         val current = now()
-        return (current < last || current - last >= timeoutMillis).also { if (it) lastInput = null }
+        return (current < last || (!suspendInactivity && current - last >= timeoutMillis)).also { if (it) lastInput = null }
     }
 
     /** Expiration wins over the first input arriving at/after the deadline. */
-    fun input(): Boolean {
-        if (!started || expired()) return false
+    fun input(suspendInactivity: Boolean = false): Boolean {
+        if (!started || expired(suspendInactivity)) return false
         lastInput = now()
         return true
     }

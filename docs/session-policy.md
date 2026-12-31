@@ -1,5 +1,53 @@
 # Session and remembered-password decision (#24 / C2)
 
+## Private receiverDebug test exception — owner decision 2026-12-30
+
+For the owner's synthetic physical tests only, receiverDebug uses 15 minutes
+from the last local input, instead of the ordinary build's 60 seconds. This is
+not a production setting, a persistent preference or a finalized unlock design.
+Ordinary debug/release retain the decision below. Every newly created Activity
+session/process still requires the vault password; Remember remains removed.
+
+On a device with a secure system lock, an idle writable main-screen session may
+stay in the existing Activity's RAM across display sleep while Android reports
+the device authentication-unlocked. It rotates UI authority on suspension and
+never retains a draft, recovery view, receive screen or pending storage operation.
+Time asleep counts toward the original 15-minute deadline; waking is not input.
+Explicit Lock, interactive departure to another app/watch face, observed device
+authentication lock, loss of secure-lock configuration, Activity recreation and
+process death close the session. No password/key is persisted for reopening.
+Devices without a secure system lock still lock the vault on display sleep.
+
+This deliberately keeps decrypted vault data and its session password in RAM
+longer. Android lock state is checked at lifecycle/input/publication boundaries;
+this does not independently verify wrist presence or guarantee observation of
+a lock followed by unlock while the app/CPU is suspended. The protected
+[device-lock listener](https://developer.android.com/reference/android/app/KeyguardManager#addDeviceLockedStateListener(java.util.concurrent.Executor,%20android.app.KeyguardManager.DeviceLockedStateListener))
+requires a permission not requested by this app. A bounded RAM session is not
+equivalent to hardware-backed authentication per use and is not approved here
+for real secrets. Guaranteed erasure of JVM/Compose copies remains impossible.
+
+The visible manual receive form and active attempt request FLAG_KEEP_SCREEN_ON.
+An active attempt suspends only the generic local inactivity check, not any
+existing pairing/startup/TLS/review/reconnect/total-session protocol deadline or
+attempt budget. Ending the attempt resumes the deadline measured from the last
+qualifying local input; termination and network/progress events never renew it.
+Real touch/key/rotary input during an attempt still renews that local deadline,
+as required by the owner's "15 minutes from last local use" decision. A user
+who approves near the end of an attempt therefore has up to 15 minutes from
+that approval, not from Connect. With no local input, the previous deadline is
+unchanged and may already have expired when the attempt ends. No change to the
+native total-session bound is implied.
+Pending account review and v2 activation confirmation also request the visible
+screen-on flag; migration confirmation does not suspend local inactivity.
+Manual Lock, actual screen off and leaving the app still stop an
+active transfer; no background continuation or automatic reconnect is added.
+The flag is removed at terminal/closed states, Lock, onStop and composition
+disposal. Visible vault work also requests it until completion or Lock. There
+is no wake lock, background service or periodic fake user activity.
+
+## Ordinary build decision
+
 Status: **accepted product policy; password-only sessions and explicit Lock
 implemented in #25; automatic triggers implemented in #26**. Approved by the repository
 owner on 2026-11-09 under #24. The original decision was documentation-only at

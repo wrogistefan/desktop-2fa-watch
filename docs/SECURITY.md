@@ -1,5 +1,18 @@
 # Security Model
 
+The owner-approved [private receiver test session exception](session-policy.md)
+uses a 15-minute RAM-only idle session and conditional screen-off retention in
+receiverDebug. It requires a secure device lock for retention and never persists
+passwords/keys. It is not wrist authentication: a lock/unlock transition while
+the app is suspended may not be observed. Decrypted data remains in memory longer;
+this temporary synthetic-test decision is not real-secret acceptance. Ordinary
+builds keep screen-off/stop/60-second locking. Receiver protocol deadlines,
+approval, attempts and storage-result semantics remain unchanged; active receive
+temporarily suspends the generic inactivity check and requests a visible-screen
+keep-on flag, cleared at terminal states/Lock/stop/disposal. Vault operations show
+fixed non-secret progress labels and an indeterminate animation without KDF or
+storage changes. No wake lock, background receiving or automatic retry is added.
+
 The [experimental manual receive route](transfer/manual-receive-v1.md) now connects
 the existing controller in receiverDebug only. Ordinary debug/release keep their
 receiver flag false even when the carrier build is requested. API 37 LAN consent
@@ -143,7 +156,11 @@ The [accepted session policy](session-policy.md) is implemented by #25/#26:
 password-only sessions with screen-off/device-lock, Activity-stop and 60-second
 inactivity locking.
 
-Creation requires at least 8 characters and a heuristic score of 3 or more.
+Creation requires at least 8 characters and a heuristic score of 3 or more,
+plus an exact matching confirmation before any storage operation. Confirmation
+is memory-only, cleared before creation I/O and on Lock/disposal, and never
+passed to storage or restored by Android. It reduces accidental typo lockout;
+it does not recover an existing password or guarantee that the owner remembers it.
 Mixed case, digits, symbols, and length of at least 12 add points. This is not
 zxcvbn, an entropy estimate, or equivalent to the desktop password policy.
 The UI unlocks an existing vault with its password without strength enforcement.
@@ -203,7 +220,7 @@ notice. It never releases the writer mutex on timeout: if I/O cannot finish,
 force stop/reopen the app or restart the watch without clearing app data, then
 inspect storage. A completed write cannot be assumed rolled back.
 
-Screen off/device lock, Activity stop and 60 seconds without qualifying input
+In ordinary builds, screen off/device lock, Activity stop and 60 seconds without qualifying input
 invalidate the session, including opening/recovery/wizard operations. The timeout
 uses elapsed realtime, checked before input and I/O publication: a late edit
 cannot extend an already expired session. Touch, rotary/key input and UI/IME

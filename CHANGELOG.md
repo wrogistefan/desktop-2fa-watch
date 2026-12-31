@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30 — experimental pre-release
+
+### d2FA Watch visual implementation
+
+- Disable prediction/correction/completion and Autofill throughout manual
+  account setup, using literal-entry IME variations also for visible fields.
+
+- Apply the accepted graphite/blue visual direction in Compose with larger code
+  typography, countdown tracks, read-only account detail, shared pill actions and
+  shape-aware scrolling. Use the unchanged ecosystem logo in launcher and splash.
+- Publish an explicitly labeled synthetic-only receiverDebug test APK. Ordinary
+  builds stay offline. Owner-run 50-account transfer: 49 added / 1 skipped;
+  unexpected termination errors and remaining acceptance checks stay open.
+  See [release notes](docs/releases/0.4.0.md) for current scope and limitations;
+  the incremental implementation entries below do not waive those gates.
+
+### Private receiver test usability
+
+- Keep the visible screen on during manual receiving and vault work; show an
+  animated indeterminate indicator and the current operation instead of static
+  loading text. Lock and write-outcome safeguards remain available.
+- Owner-approved receiverDebug-only test policy: 15-minute local idle sessions,
+  RAM-only retention of an idle main vault across display sleep on securely
+  locked devices that Android still reports unlocked, and no generic inactivity
+  interruption during a bounded active receive attempt. Ordinary builds and all
+  protocol deadlines remain unchanged; no remembered-password storage is added.
+
+### Vault setup
+
+- Require a matching password confirmation before creating a vault. The first
+  keyboard action moves to confirmation instead of submitting setup; Lock and
+  submission clear both fields. Existing vault passwords and formats are unchanged.
+
 ### Experimental manual receive integration
 
 - Connect the manual target form to the guarded receiver in receiverDebug only,

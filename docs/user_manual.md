@@ -1,5 +1,29 @@
 # Desktop-2FA for Wear OS User Manual
 
+## Private synthetic receiver test build
+
+The current receiverDebug test build keeps an idle main-screen vault session
+in RAM for up to **15 minutes after local input**. On a device configured with
+a secure system lock, display sleep alone can preserve that existing session
+while Android reports it unlocked. Manual Lock, observed device lock, app
+departure, Activity recreation or process death still require the vault password.
+It does not independently detect whether the watch is on a wrist. Devices without
+a secure system lock still require the vault password after display sleep.
+This temporary test policy does not apply to ordinary builds; see its
+[scope and limitations](session-policy.md).
+
+During a manual receive form/active transfer and visible vault work, the app
+requests that its visible screen stay on. Active transfer keeps its existing
+protocol deadlines and does not require artificial taps. Pressing the power
+button, locking or leaving can still terminate the attempt. Confirmed save and
+unknown results must still be checked before retrying.
+
+An animated ring and an operation description indicate ongoing vault work,
+including unlock, creation, transfer storage activation, incoming-account checks
+and encryption/save. The ring is indeterminate: it is not a percentage or an
+estimated finishing time. Lock remains available; it cannot undo a write already
+started. After 30 seconds the existing storage notice can provide further guidance.
+
 This manual covers the development version after the 0.2.0 MVP. The app runs independently on a Wear OS watch
 and generates TOTP codes locally. A phone companion and cloud account are not required.
 
@@ -35,13 +59,14 @@ credentials are scheduled for removal without resetting the vault. If cleanup
 fails, deletion is unconfirmed: data may remain and older app versions could use
 it. This version ignores it for unlocking. There is no password-reset or
 cached-password recovery feature. See the [session decision](session-policy.md).
-Screen off/device lock, leaving the app (Activity stop) or 60 seconds without
+In ordinary builds, screen off/device lock, leaving the app (Activity stop) or 60 seconds without
 input locks the vault and clears unfinished input. Returning or waking the
 watch requires the vault password. Opening the keyboard alone preserves an
 unexpired draft; edits renew the deadline, but merely leaving the keyboard open
 does not. Codes pause while the app is paused or lacks window focus.
 
-On first launch, **Create Vault** asks for a master password. The current UI
+On first launch, **Create Vault** asks for a master password and **Confirm Password**.
+Enter the same password twice; neither field is restored after Lock or restart. The UI
 requires at least 8 characters and a heuristic score of at least 3. Mixed case,
 digits, symbols, and length contribute to the score. Use a long, unique password;
 the score is not a measured estimate of resistance to guessing.
@@ -49,7 +74,7 @@ the score is not a measured estimate of resistance to guessing.
 There is no Remember checkbox. Keep your own record of the password.
 
 Tap **Initialize Vault** and wait for key derivation and storage to finish.
-The app currently asks for the password once, without a confirmation field.
+Different or missing confirmation prevents creation without writing any vault data.
 Setup refuses to replace an existing vault, including a file created after the
 startup check. If storage cannot be inspected or a backup needs recovery, the
 app shows a storage error and retry action instead of opening setup.
@@ -87,8 +112,13 @@ step, or cancels from the first step. With the keyboard open, the system may
 dismiss it before navigating. During saving, navigation and repeated
 submissions are disabled.
 
-Autofill is disabled in the app; the keyboard is asked to disable autocorrection
-and suggestions. Exact keyboard behavior depends on the watch IME. The layout
+Autofill is disabled for the entire manual-account wizard. All three steps request
+literal input without correction, completion, capitalization, suggestions or
+personalized learning, including a revealed setup key. Names and revealed keys
+use the visible-password IME variation to discourage predictions on keyboards
+that ignore the ordinary no-suggestions flag; this does not change their stored
+values or mask their visible text. The hidden key remains a password field.
+Exact keyboard chrome/behavior still depends on the watch IME. The layout
 accounts for IME insets and scrolls when space is limited. Submission dismisses
 the keyboard so validation feedback can be read on the current step.
 

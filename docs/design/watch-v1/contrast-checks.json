@@ -1,0 +1,44 @@
+[
+  {
+    "role": "main text",
+    "foreground": "#e6edf3",
+    "background": "#05070b",
+    "contrast": 17.06,
+    "at_least_4_5": true
+  },
+  {
+    "role": "secondary text",
+    "foreground": "#aab7c5",
+    "background": "#101720",
+    "contrast": 8.83,
+    "at_least_4_5": true
+  },
+  {
+    "role": "accent",
+    "foreground": "#58a6ff",
+    "background": "#05070b",
+    "contrast": 7.98,
+    "at_least_4_5": true
+  },
+  {
+    "role": "primary action",
+    "foreground": "#ffffff",
+    "background": "#1f6feb",
+    "contrast": 4.63,
+    "at_least_4_5": true
+  },
+  {
+    "role": "success",
+    "foreground": "#82dca0",
+    "background": "#05070b",
+    "contrast": 12.19,
+    "at_least_4_5": true
+  },
+  {
+    "role": "warning",
+    "foreground": "#f2cc60",
+    "background": "#05070b",
+    "contrast": 13.04,
+    "at_least_4_5": true
+  }
+]

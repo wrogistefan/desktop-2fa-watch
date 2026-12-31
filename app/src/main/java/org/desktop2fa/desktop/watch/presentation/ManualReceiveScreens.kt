@@ -8,9 +8,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import org.desktop2fa.desktop.watch.presentation.theme.D2faColors
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material3.Button
+import org.desktop2fa.desktop.watch.presentation.WatchButton as Button
 import androidx.wear.compose.material3.Text
 import org.desktop2fa.desktop.watch.transfer.TransferCleanupOwner
 import org.desktop2fa.desktop.watch.transfer.TransferCommitResult
@@ -32,20 +32,21 @@ internal fun ManualReceiveProgress(
     val protocolPhase = attempt.owner?.phase
     BackHandler { act(onClose) }
     Column(
-        Modifier.fillMaxSize().background(Color(0xFF0F172A)).verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().background(D2faColors.Background).verticalScroll(rememberScrollState()).padding(watchContentPadding()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Receive from Desktop", color = Color.White)
+        WatchHeading("Receive from Desktop")
+        if (receive.keepsScreenAwake && codesActive) WorkIndicator()
         val code = attempt.pairingCode
         if (receive.isCurrent() && codesActive &&
             attempt.phase in setOf(VaultReceiveController.Phase.PAIRING, VaultReceiveController.Phase.CHANNEL) &&
             code != null && code.size == 9 &&
             code[4] == ' ' && code.indices.all { it == 4 || code[it] in '0'..'9' }) {
-            Text("Enter this code on Desktop", color = Color.White)
+            Text("Enter this code on Desktop", color = D2faColors.Text)
             // Text requires a String. Keep no remembered/saved copy; JVM cannot guarantee erasure.
-            Text(code.concatToString(), color = Color(0xFF3B82F6))
-            Text("Only approve accounts after a separate review on this watch.", color = Color.White)
+            Text(code.concatToString(), color = D2faColors.Accent)
+            Text("Only approve accounts after a separate review on this watch.", color = D2faColors.Text)
         } else {
             val label = when {
                 protocolPhase == TransferProtocol.Phase.SAVING -> "Saving accounts"
@@ -57,22 +58,22 @@ internal fun ManualReceiveProgress(
                 attempt.phase == VaultReceiveController.Phase.CLOSED -> "Transfer ended. Review accounts if confirmation was lost."
                 else -> "Waiting for Desktop"
             }
-            Text(label, color = Color.White)
+            Text(label, color = D2faColors.Text)
         }
         if (protocolPhase == TransferProtocol.Phase.SAVED) {
             (session.transferResult as? TransferCommitResult.Saved)?.takeIf { !it.requiresStorageReview }?.receipt?.let {
-                Text("${it.addedItemIds.size} added, ${it.skippedItemIds.size} already present", color = Color(0xFF10B981))
+                Text("${it.addedItemIds.size} added, ${it.skippedItemIds.size} already present", color = D2faColors.Success)
             }
         }
         if (protocolPhase == TransferProtocol.Phase.SAVING)
-            Text("Stopping or locking cannot undo a save already started. Review accounts before retrying.", color = Color.White)
+            Text("Stopping or locking cannot undo a save already started. Review accounts before retrying.", color = D2faColors.Text)
         TransferCleanupAction(cleanup, cleanupStatus, act)
         if (receive.attemptJoined && attempt.phase == VaultReceiveController.Phase.CLOSED && receive.remainingAttempts > 0) {
             Button(onClick = { act { receive.retry(ticket) } }) { Text("New pairing attempt") }
         }
-        Text("Synthetic test accounts only. Experimental receiver.", color = Color(0xFFFCA5A5))
-        Button(onClick = { act(onClose) }) { Text(if (protocolPhase == TransferProtocol.Phase.SAVED) "Finish transfer" else "Stop transfer") }
-        Button(onClick = { act(onLock) }) { Text("Lock Vault") }
+        Text("Synthetic test accounts only. Experimental receiver.", color = D2faColors.Warning)
+        Button(onClick = { act(onClose) }, secondary = true) { Text(if (protocolPhase == TransferProtocol.Phase.SAVED) "Finish transfer" else "Stop transfer") }
+        Button(onClick = { act(onLock) }, secondary = true) { Text("Lock Vault") }
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -81,7 +82,7 @@ internal fun ManualReceiveProgress(
 @Composable
 internal fun TransferCleanupAction(cleanup: TransferCleanupOwner?, status: TransferCleanupOwner.Status?, act: (() -> Unit) -> Unit) {
     if (cleanup == null || status == null || status == TransferCleanupOwner.Status.IDLE) return
-    Text("Previous transfer cleanup is unfinished. New reception is blocked.", color = Color(0xFFFCA5A5))
+    Text("Previous transfer cleanup is unfinished. New reception is blocked.", color = D2faColors.Warning)
     val ticket = cleanup.pendingTicket()
     Button(onClick = { act { if (ticket != null) cleanup.retry(ticket) } },
         enabled = status == TransferCleanupOwner.Status.PENDING && ticket != null) {
